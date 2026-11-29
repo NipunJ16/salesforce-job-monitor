@@ -5,7 +5,7 @@ A cloud-run Python job tracker for Salesforce / CRM engineering roles. It uses c
 ## Current implementation
 
 - Public job-board connectors for Greenhouse, Lever, Ashby and SmartRecruiters.
-- Configuration for the 41 target companies discussed. Career URLs are listed, but ATS types and board identifiers are deliberately marked `unknown` until verified.
+- Configuration for the 41 target companies discussed. Conga is mapped to its verified public Greenhouse board (`conga`); the remaining company ATS mappings are pending verification.
 - Rule-based job scoring; no paid AI API.
 - JSON-based history and duplicate detection.
 - SMTP email digest, supporting implicit TLS (port 465) and STARTTLS (commonly port 587).
@@ -14,7 +14,7 @@ A cloud-run Python job tracker for Salesforce / CRM engineering roles. It uses c
 
 ## Important limitations
 
-1. The 41 company entries are a watchlist, **not 41 active collectors yet**. Each career portal must be mapped to its real ATS and board/company identifier before it can be scanned.
+1. The 41 company entries are a watchlist, **not 41 active collectors yet**. Conga is the first configured source; the other 40 career portals must be mapped to their real ATS and board/company identifiers before they can be scanned.
 2. Workday and custom career sites need dedicated adapters. The project does not guess slugs or bypass access controls.
 3. Some public job boards expose only limited details. Descriptions, posting dates, salary and remote eligibility may be unavailable.
 4. Salary is not inferred. When compensation is undisclosed, the tracker records it as unknown rather than rejecting a potentially suitable role.
@@ -86,8 +86,8 @@ The app sends one digest when newly discovered jobs cross the notification thres
 
 1. Keep this repository private.
 2. Add the five email secrets listed above under Settings → Secrets and variables → Actions.
-3. Verify and configure at least one company source in `config/companies.json`.
-4. Open Actions → Daily Job Monitor → Run workflow for a manual test.
+3. The Conga Greenhouse source is preconfigured. Confirm it in `config/companies.json` before the first run.
+4. Open Actions → Daily Job Monitor → Run workflow and leave `dry_run` enabled for the first test. This collects and scores jobs without emailing or saving history.
 5. Check the run logs. Once collection and email work, the workflow runs daily.
 
 Private repositories have a monthly GitHub Actions allowance. This project is designed for a short daily run; check your account usage.
