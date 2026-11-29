@@ -26,7 +26,7 @@ def clean_html(value):
     if not value:
         return ""
     value = re.sub(r"<[^>]+>", " ", value)
-    return re.sub(r"\\s+", " ", unescape(value)).strip()
+    return re.sub(r"\s+", " ", unescape(value)).strip()
 
 
 def normalize(company, title, location, url, description="", posted_at=""):
@@ -121,7 +121,12 @@ def collect_company(company):
     connector = CONNECTORS.get(company.get("ats"))
     if connector is None:
         return [], f"ATS not configured: {company.get('ats', 'unknown')}"
-    required_key = {"greenhouse": "board", "lever": "site", "ashby": "board", "smartrecruiters": "company"}[company["ats"]]
+    required_key = {
+        "greenhouse": "board",
+        "lever": "site",
+        "ashby": "board",
+        "smartrecruiters": "company",
+    }[company["ats"]]
     if not company.get(required_key):
         return [], f"Missing verified ATS identifier: {required_key}"
     try:
