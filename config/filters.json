@@ -1,0 +1,71 @@
+{
+  "target_titles": [
+    "salesforce developer",
+    "senior salesforce developer",
+    "salesforce engineer",
+    "salesforce platform engineer",
+    "salesforce technical lead",
+    "crm developer",
+    "crm engineer",
+    "business systems engineer",
+    "enterprise applications engineer",
+    "salesforce integration developer",
+    "apex developer",
+    "salesforce administrator"
+  ],
+  "skill_keywords": [
+    "salesforce",
+    "apex",
+    "lightning web components",
+    "lwc",
+    "aura",
+    "visualforce",
+    "sales cloud",
+    "service cloud",
+    "financial services cloud",
+    "experience cloud",
+    "salesforce platform",
+    "salesforce integration",
+    "rest api",
+    "apex trigger"
+  ],
+  "exclude_keywords": [
+    "intern",
+    "internship",
+    "director",
+    "vice president",
+    "vp of",
+    "principal architect",
+    "sales development representative",
+    "account executive"
+  ],
+  "preferred_locations": [
+    "india",
+    "remote - india",
+    "india - remote",
+    "jaipur",
+    "rajasthan",
+    "bengaluru",
+    "bangalore",
+    "hyderabad",
+    "pune",
+    "gurugram",
+    "gurgaon"
+  ],
+  "remote_keywords": [
+    "remote",
+    "work from home",
+    "distributed"
+  ],
+  "experience_min_years": 3,
+  "experience_max_years": 6,
+  "target_ctc_lpa": 30,
+  "score_weights": {
+    "skills": 35,
+    "experience": 20,
+    "location": 20,
+    "title": 15,
+    "compensation": 10
+  },
+  "minimum_notification_score": 45
+}
