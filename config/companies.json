@@ -43,9 +43,10 @@
   },
   {
     "name": "Veeva Systems",
-    "ats": "unknown",
-    "career_url": "https://careers.veeva.com/",
-    "enabled": true
+    "ats": "lever",
+    "career_url": "https://jobs.lever.co/veeva",
+    "enabled": true,
+    "site": "veeva"
   },
   {
     "name": "Okta",
