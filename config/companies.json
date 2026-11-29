@@ -73,9 +73,10 @@
   },
   {
     "name": "Conga",
-    "ats": "unknown",
-    "career_url": "https://conga.com/company/careers",
-    "enabled": true
+    "ats": "greenhouse",
+    "career_url": "https://job-boards.greenhouse.io/conga",
+    "enabled": true,
+    "board": "conga"
   },
   {
     "name": "NetApp",
