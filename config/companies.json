@@ -1,0 +1,248 @@
+[
+  {
+    "name": "Akamai",
+    "ats": "unknown",
+    "career_url": "https://www.akamai.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "Salesforce",
+    "ats": "unknown",
+    "career_url": "https://careers.salesforce.com/",
+    "enabled": true
+  },
+  {
+    "name": "Adobe",
+    "ats": "unknown",
+    "career_url": "https://careers.adobe.com/",
+    "enabled": true
+  },
+  {
+    "name": "ServiceNow",
+    "ats": "unknown",
+    "career_url": "https://careers.servicenow.com/",
+    "enabled": true
+  },
+  {
+    "name": "Oracle",
+    "ats": "unknown",
+    "career_url": "https://careers.oracle.com/",
+    "enabled": true
+  },
+  {
+    "name": "SAP",
+    "ats": "unknown",
+    "career_url": "https://jobs.sap.com/",
+    "enabled": true
+  },
+  {
+    "name": "Guidewire",
+    "ats": "unknown",
+    "career_url": "https://careers.guidewire.com/",
+    "enabled": true
+  },
+  {
+    "name": "Veeva Systems",
+    "ats": "unknown",
+    "career_url": "https://careers.veeva.com/",
+    "enabled": true
+  },
+  {
+    "name": "Okta",
+    "ats": "unknown",
+    "career_url": "https://www.okta.com/company/careers/",
+    "enabled": true
+  },
+  {
+    "name": "Workday",
+    "ats": "unknown",
+    "career_url": "https://workday.wd5.myworkdayjobs.com/Workday",
+    "enabled": true
+  },
+  {
+    "name": "Informatica",
+    "ats": "unknown",
+    "career_url": "https://www.informatica.com/careers.html",
+    "enabled": true
+  },
+  {
+    "name": "Pegasystems",
+    "ats": "unknown",
+    "career_url": "https://www.pega.com/about/careers",
+    "enabled": true
+  },
+  {
+    "name": "Conga",
+    "ats": "unknown",
+    "career_url": "https://conga.com/company/careers",
+    "enabled": true
+  },
+  {
+    "name": "NetApp",
+    "ats": "unknown",
+    "career_url": "https://careers.netapp.com/",
+    "enabled": true
+  },
+  {
+    "name": "Cisco",
+    "ats": "unknown",
+    "career_url": "https://jobs.cisco.com/",
+    "enabled": true
+  },
+  {
+    "name": "Atlassian",
+    "ats": "unknown",
+    "career_url": "https://www.atlassian.com/company/careers",
+    "enabled": true
+  },
+  {
+    "name": "GitLab",
+    "ats": "unknown",
+    "career_url": "https://about.gitlab.com/jobs/",
+    "enabled": true
+  },
+  {
+    "name": "Freshworks",
+    "ats": "unknown",
+    "career_url": "https://www.freshworks.com/company/careers/",
+    "enabled": true
+  },
+  {
+    "name": "Zoho",
+    "ats": "unknown",
+    "career_url": "https://www.zoho.com/careers.html",
+    "enabled": true
+  },
+  {
+    "name": "Chargebee",
+    "ats": "unknown",
+    "career_url": "https://www.chargebee.com/careers/",
+    "enabled": true
+  },
+  {
+    "name": "BrowserStack",
+    "ats": "unknown",
+    "career_url": "https://www.browserstack.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "Druva",
+    "ats": "unknown",
+    "career_url": "https://www.druva.com/about/careers",
+    "enabled": true
+  },
+  {
+    "name": "Rubrik",
+    "ats": "unknown",
+    "career_url": "https://www.rubrik.com/company/careers",
+    "enabled": true
+  },
+  {
+    "name": "Fivetran",
+    "ats": "unknown",
+    "career_url": "https://www.fivetran.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "Smartsheet",
+    "ats": "unknown",
+    "career_url": "https://www.smartsheet.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "OneTrust",
+    "ats": "unknown",
+    "career_url": "https://www.onetrust.com/careers/",
+    "enabled": true
+  },
+  {
+    "name": "Twilio",
+    "ats": "unknown",
+    "career_url": "https://www.twilio.com/en-us/company/jobs",
+    "enabled": true
+  },
+  {
+    "name": "PayPal",
+    "ats": "unknown",
+    "career_url": "https://careers.pypl.com/",
+    "enabled": true
+  },
+  {
+    "name": "Stripe",
+    "ats": "unknown",
+    "career_url": "https://stripe.com/jobs",
+    "enabled": true
+  },
+  {
+    "name": "ServiceTitan",
+    "ats": "unknown",
+    "career_url": "https://www.servicetitan.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "JPMorgan Chase",
+    "ats": "unknown",
+    "career_url": "https://careers.jpmorgan.com/",
+    "enabled": true
+  },
+  {
+    "name": "Goldman Sachs",
+    "ats": "unknown",
+    "career_url": "https://www.goldmansachs.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "American Express",
+    "ats": "unknown",
+    "career_url": "https://aexp.eightfold.ai/careers",
+    "enabled": true
+  },
+  {
+    "name": "Mastercard",
+    "ats": "unknown",
+    "career_url": "https://careers.mastercard.com/",
+    "enabled": true
+  },
+  {
+    "name": "Fidelity Investments",
+    "ats": "unknown",
+    "career_url": "https://jobs.fidelity.com/",
+    "enabled": true
+  },
+  {
+    "name": "Optum",
+    "ats": "unknown",
+    "career_url": "https://careers.unitedhealthgroup.com/",
+    "enabled": true
+  },
+  {
+    "name": "Thomson Reuters",
+    "ats": "unknown",
+    "career_url": "https://www.thomsonreuters.com/en/careers",
+    "enabled": true
+  },
+  {
+    "name": "IBM",
+    "ats": "unknown",
+    "career_url": "https://www.ibm.com/careers",
+    "enabled": true
+  },
+  {
+    "name": "Microsoft",
+    "ats": "unknown",
+    "career_url": "https://jobs.careers.microsoft.com/",
+    "enabled": true
+  },
+  {
+    "name": "Amazon",
+    "ats": "unknown",
+    "career_url": "https://www.amazon.jobs/",
+    "enabled": true
+  },
+  {
+    "name": "Times Internet",
+    "ats": "unknown",
+    "career_url": "https://timesinternet.in/careers",
+    "enabled": true
+  }
+]
