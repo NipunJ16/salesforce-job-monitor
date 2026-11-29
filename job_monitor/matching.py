@@ -11,7 +11,7 @@ def score_job(job, filters):
     location = (job.get("location") or "").lower()
 
     excluded = any(
-        re.search(r"\\b" + re.escape(word) + r"\\b", text)
+        re.search(r"\b" + re.escape(word) + r"\b", text)
         for word in filters["exclude_keywords"]
     )
     if excluded:
@@ -33,7 +33,7 @@ def score_job(job, filters):
 
     experience_score = round(weights["experience"] * 0.5)
     experience_values = re.findall(
-        r"(\\d+)\\s*(?:\\+|to|-|–)?\\s*(?:\\d+\\s*)?(?:years|yrs)", text
+        r"(\d+)\s*(?:\+|to|-|–)?\s*(?:\d+\s*)?(?:years|yrs)", text
     )
     if experience_values:
         years = [int(value) for value in experience_values]
@@ -54,7 +54,7 @@ def score_job(job, filters):
         location_score = 0
 
     compensation_score = 0
-    salary = re.search(r"(?:inr|₹|rs\\.?\\s*)(\\d+(?:\\.\\d+)?)\\s*(?:lpa|lakhs?|lac)", text)
+    salary = re.search(r"(?:inr|₹|rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|lac)", text)
     if salary and float(salary.group(1)) >= filters["target_ctc_lpa"]:
         compensation_score = weights["compensation"]
 
