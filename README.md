@@ -9,7 +9,7 @@ A cloud-run Python job tracker for Salesforce / CRM engineering roles. It uses c
 - Rule-based job scoring; no paid AI API.
 - JSON-based history and duplicate detection.
 - SMTP email digest, supporting implicit TLS (port 465) and STARTTLS (commonly port 587).
-- Daily GitHub Actions workflow at 03:30 UTC (09:00 India time), plus manual workflow dispatch.
+- Manual GitHub Actions workflow with a safe dry-run option. The daily schedule is intentionally not enabled until the first live collection and email delivery are tested.
 - Unit tests for core matching rules.
 
 ## Important limitations
@@ -88,7 +88,7 @@ The app sends one digest when newly discovered jobs cross the notification thres
 2. Add the five email secrets listed above under Settings → Secrets and variables → Actions.
 3. The Conga Greenhouse and Veeva Lever sources are preconfigured. Confirm them in `config/companies.json` before the first run.
 4. Open Actions → Daily Job Monitor → Run workflow and leave `dry_run` enabled for the first test. This collects and scores jobs without emailing or saving history.
-5. Check the run logs. Once collection and email work, the workflow runs daily.
+5. Check the run logs. After the sources are returning jobs and SMTP email succeeds, enable the daily schedule in `.github/workflows/job-monitor.yml`.
 
 Private repositories have a monthly GitHub Actions allowance. This project is designed for a short daily run; check your account usage.
 
