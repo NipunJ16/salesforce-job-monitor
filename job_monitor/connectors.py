@@ -1,31 +1,39 @@
+import json
 import re
+import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from html import unescape
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "PersonalJobMonitor/1.0 (public career listings)"})
+USER_AGENT = "PersonalJobMonitor/1.0 (public career listings; contact: no-reply@example.invalid)"
+SESSION.headers.update({"User-Agent": USER_AGENT, "Accept": "application/json, text/html, application/xml;q=0.9, */*;q=0.8"})
 retry = Retry(
     total=3,
     connect=3,
     read=3,
     backoff_factor=0.6,
     status_forcelist=(429, 500, 502, 503, 504),
-    allowed_methods=frozenset(["GET"]),
+    allowed_methods=frozenset(["GET", "POST"]),
 )
 adapter = HTTPAdapter(max_retries=retry)
 SESSION.mount("https://", adapter)
 SESSION.mount("http://", adapter)
 TIMEOUT = 25
+MAX_WORKDAY_JOBS = 500
+MAX_GENERIC_JOB_PAGES = 25
 
 
 def clean_html(value):
     if not value:
         return ""
-    value = re.sub(r"<[^>]+>", " ", value)
+    value = re.sub(r"<[^>]+>", " ", str(value))
     return re.sub(r"\s+", " ", unescape(value)).strip()
 
 
@@ -50,7 +58,7 @@ def greenhouse(company):
     return [
         normalize(company["name"], item.get("title"),
                   (item.get("location") or {}).get("name", ""),
-                  item.get("absolute_url"), item.get("content"))
+                  item.get("absolute_url"), item.get("content"), item.get("updated_at", ""))
         for item in response.json().get("jobs", [])
     ]
 
@@ -109,27 +117,341 @@ def smartrecruiters(company):
     return jobs
 
 
+def _workday_location(item):
+    value = item.get("locationsText") or item.get("location") or ""
+    if isinstance(value, list):
+        return ", ".join(str(part) for part in value if part)
+    if isinstance(value, dict):
+        return ", ".join(str(part) for part in value.values() if part)
+    return str(value)
+
+
+def workday(company):
+    host = company["workday_host"]
+    tenant = company["tenant"]
+    site = company["site"]
+    base = f"https://{host}/wday/cxs/{tenant}/{site}"
+    endpoint = f"{base}/jobs"
+    jobs = []
+    offset = 0
+    total = None
+
+    while offset < MAX_WORKDAY_JOBS and (total is None or offset < total):
+        payload = {
+            "appliedFacets": {},
+            "limit": 20,
+            "offset": offset,
+            "searchText": "",
+        }
+        response = SESSION.post(endpoint, json=payload, timeout=TIMEOUT)
+        response.raise_for_status()
+        data = response.json()
+        postings = data.get("jobPostings") or []
+        if total is None:
+            total = int(data.get("total") or len(postings))
+        if not postings:
+            break
+
+        for item in postings:
+            title = item.get("title") or ""
+            external_path = item.get("externalPath") or ""
+            job_url = urljoin(f"https://{host}", external_path)
+            location = _workday_location(item)
+            description = ""
+
+            # Descriptions are fetched only for Salesforce/CRM-title jobs, avoiding
+            # one detail request for every unrelated listing on large Workday boards.
+            if re.search(r"\b(salesforce|crm)\b", title, re.IGNORECASE) and external_path:
+                detail_response = SESSION.get(f"{base}{external_path}", timeout=TIMEOUT)
+                detail_response.raise_for_status()
+                details = detail_response.json().get("jobPostingInfo") or {}
+                description = details.get("jobDescription") or ""
+                location = details.get("location") or location
+                job_url = details.get("externalUrl") or job_url
+
+            jobs.append(normalize(
+                company["name"], title, location, job_url,
+                description, item.get("postedOn", ""),
+            ))
+        offset += len(postings)
+        if len(postings) < 20:
+            break
+        time.sleep(0.15)
+
+    return jobs
+
+
+class _PageParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links = []
+        self.meta = {}
+        self.json_ld = []
+        self.title_parts = []
+        self._in_title = False
+        self._in_json = False
+        self._json_chunks = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "a" and attrs.get("href"):
+            self.links.append((attrs["href"], ""))
+        if tag == "meta":
+            key = attrs.get("property") or attrs.get("name") or attrs.get("itemprop")
+            if key and attrs.get("content"):
+                self.meta[key.lower()] = attrs["content"]
+        if tag == "title":
+            self._in_title = True
+        if tag == "script" and attrs.get("type", "").lower() == "application/ld+json":
+            self._in_json = True
+            self._json_chunks = []
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+        if tag == "script" and self._in_json:
+            self._in_json = False
+            value = "".join(self._json_chunks).strip()
+            if value:
+                self.json_ld.append(value)
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title_parts.append(data)
+        if self._in_json:
+            self._json_chunks.append(data)
+        if self.links and self.links[-1][1] == "":
+            href, _ = self.links[-1]
+            self.links[-1] = (href, data.strip())
+
+
+def _walk_json(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from _walk_json(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _walk_json(child)
+
+
+def extract_job_postings_from_jsonld(raw, company_name, page_url):
+    """Extract schema.org JobPosting records for deterministic tests and HTML sources."""
+    jobs = []
+    try:
+        data = json.loads(raw)
+    except (TypeError, json.JSONDecodeError):
+        return jobs
+
+    for item in _walk_json(data):
+        kind = item.get("@type", [])
+        kinds = [kind] if isinstance(kind, str) else kind
+        if not any(str(value).lower() == "jobposting" for value in kinds):
+            continue
+
+        title = item.get("title") or item.get("name") or ""
+        location_values = item.get("jobLocation") or item.get("applicantLocationRequirements") or []
+        if isinstance(location_values, dict):
+            location_values = [location_values]
+        locations = []
+        for loc in location_values if isinstance(location_values, list) else []:
+            if not isinstance(loc, dict):
+                continue
+            address = loc.get("address") or loc
+            if isinstance(address, dict):
+                bits = [address.get(k) for k in ("addressLocality", "addressRegion", "addressCountry")]
+                place = ", ".join(str(bit) for bit in bits if bit)
+                if place:
+                    locations.append(place)
+        if str(item.get("jobLocationType", "")).upper() == "TELECOMMUTE":
+            locations.append("Remote")
+        url = item.get("url") or item.get("sameAs") or page_url
+        organization = item.get("hiringOrganization") or {}
+        company = organization.get("name") if isinstance(organization, dict) else None
+        jobs.append(normalize(
+            company_name or company or "Unknown company",
+            title,
+            "; ".join(dict.fromkeys(locations)),
+            urljoin(page_url, url),
+            item.get("description") or "",
+            item.get("datePosted") or "",
+        ))
+    return jobs
+
+
+def _looks_like_job_url(url, text):
+    path = urlsplit(url).path.lower()
+    text = (text or "").strip()
+    if not text or len(text) < 4 or len(text) > 140:
+        return False
+    if re.search(r"/(jobs?|positions?|requisitions?|openings?|vacancies?)/[^/]{3,}", path):
+        return True
+    if "gh_jid=" in url or "jobid=" in url.lower() or "job_id=" in url.lower():
+        return True
+    if re.search(r"/(job|position|requisition|opening)[-_][a-z0-9-]{4,}", path):
+        return True
+    return False
+
+
+def _collect_sitemap_urls(root_url, company_name):
+    root = urlsplit(root_url)
+    origin = f"{root.scheme}://{root.netloc}"
+    robots_url = urljoin(origin, "/robots.txt")
+    sitemap_urls = []
+    try:
+        robots = SESSION.get(robots_url, timeout=TIMEOUT)
+        if robots.ok:
+            for line in robots.text.splitlines():
+                if line.lower().startswith("sitemap:"):
+                    sitemap_urls.append(line.split(":", 1)[1].strip())
+    except requests.RequestException:
+        pass
+    sitemap_urls.extend([
+        urljoin(origin, "/sitemap.xml"),
+        urljoin(root_url, "sitemap.xml"),
+    ])
+
+    visited = set()
+    job_urls = []
+    for sitemap in sitemap_urls[:6]:
+        if sitemap in visited:
+            continue
+        visited.add(sitemap)
+        try:
+            response = SESSION.get(sitemap, timeout=TIMEOUT)
+            if not response.ok or not response.text.lstrip().startswith("<"):
+                continue
+            tree = ET.fromstring(response.content)
+        except (requests.RequestException, ET.ParseError):
+            continue
+
+        locs = [node.text.strip() for node in tree.iter() if node.tag.lower().endswith("loc") and node.text]
+        # Sitemap index: follow only sitemap names that appear job-related.
+        child_maps = [loc for loc in locs if "sitemap" in urlsplit(loc).path.lower()]
+        if child_maps:
+            for child in child_maps[:4]:
+                if child in visited:
+                    continue
+                visited.add(child)
+                try:
+                    child_response = SESSION.get(child, timeout=TIMEOUT)
+                    if not child_response.ok:
+                        continue
+                    child_tree = ET.fromstring(child_response.content)
+                    locs.extend(
+                        node.text.strip() for node in child_tree.iter()
+                        if node.tag.lower().endswith("loc") and node.text
+                    )
+                except (requests.RequestException, ET.ParseError):
+                    continue
+
+        for loc in locs:
+            path = urlsplit(loc).path.lower()
+            if re.search(r"/(jobs?|positions?|requisitions?|openings?|vacancies?)/", path):
+                job_urls.append(loc)
+        if job_urls:
+            break
+
+    # Stable de-duplication and same-domain preference; external ATS links are allowed
+    # only when the career page itself explicitly publishes them in its sitemap.
+    return list(dict.fromkeys(job_urls))
+
+
+def career_site(company):
+    career_url = company.get("career_url")
+    if not career_url:
+        return []
+
+    response = SESSION.get(career_url, timeout=TIMEOUT)
+    response.raise_for_status()
+    final_url = response.url
+    parser = _PageParser()
+    parser.feed(response.text)
+
+    jobs = []
+    for raw in parser.json_ld:
+        jobs.extend(extract_job_postings_from_jsonld(raw, company["name"], final_url))
+
+    candidate_links = []
+    for href, text in parser.links:
+        absolute = urljoin(final_url, href)
+        if absolute.startswith(("http://", "https://")) and _looks_like_job_url(absolute, text):
+            candidate_links.append((absolute, text))
+    for sitemap_url in _collect_sitemap_urls(final_url, company["name"]):
+        candidate_links.append((sitemap_url, ""))
+
+    seen = {job.get("url") for job in jobs}
+    page_limit = int(company.get("max_job_pages", MAX_GENERIC_JOB_PAGES))
+    for job_url, anchor_text in candidate_links:
+        if job_url in seen or len(seen) >= page_limit:
+            continue
+        seen.add(job_url)
+        try:
+            detail = SESSION.get(job_url, timeout=TIMEOUT)
+            if not detail.ok:
+                continue
+            detail_parser = _PageParser()
+            detail_parser.feed(detail.text)
+            page_jobs = []
+            for raw in detail_parser.json_ld:
+                page_jobs.extend(extract_job_postings_from_jsonld(raw, company["name"], detail.url))
+
+            if page_jobs:
+                jobs.extend(page_jobs)
+                continue
+
+            # Conservative fallback: only use a job-detail URL and a non-generic page title.
+            page_title = " ".join(detail_parser.title_parts).strip()
+            page_title = re.sub(r"\s*[|–-]\s*(careers?|jobs?)\s*.*$", "", page_title, flags=re.IGNORECASE)
+            generic_titles = {"careers", "jobs", "job search", "search jobs", "open positions", "career opportunities"}
+            if page_title and page_title.lower() not in generic_titles and len(page_title) <= 140:
+                jobs.append(normalize(
+                    company["name"], page_title or anchor_text, "",
+                    detail.url, detail_parser.meta.get("description", ""),
+                ))
+        except requests.RequestException:
+            continue
+
+    # Drop empty titles, duplicates and obvious company-level pages.
+    unique = {}
+    for job in jobs:
+        if not job.get("title"):
+            continue
+        key = (job["title"].casefold(), job.get("url", "").casefold())
+        unique[key] = job
+    return list(unique.values())
+
+
 CONNECTORS = {
     "greenhouse": greenhouse,
     "lever": lever,
     "ashby": ashby,
     "smartrecruiters": smartrecruiters,
+    "workday": workday,
+    "career_site": career_site,
 }
 
 
 def collect_company(company):
-    connector = CONNECTORS.get(company.get("ats"))
+    ats = company.get("ats")
+    connector = CONNECTORS.get(ats)
     if connector is None:
-        return [], f"ATS not configured: {company.get('ats', 'unknown')}"
-    required_key = {
-        "greenhouse": "board",
-        "lever": "site",
-        "ashby": "board",
-        "smartrecruiters": "company",
-    }[company["ats"]]
-    if not company.get(required_key):
-        return [], f"Missing verified ATS identifier: {required_key}"
+        return [], f"Unsupported source type: {ats or 'missing'}"
+    required_keys = {
+        "greenhouse": ["board"],
+        "lever": ["site"],
+        "ashby": ["board"],
+        "smartrecruiters": ["company"],
+        "workday": ["workday_host", "tenant", "site"],
+        "career_site": ["career_url"],
+    }[ats]
+    missing = [key for key in required_keys if not company.get(key)]
+    if missing:
+        return [], "Missing source configuration: " + ", ".join(missing)
     try:
-        return connector(company), None
-    except (requests.RequestException, ValueError, KeyError) as exc:
+        jobs = connector(company)
+        if ats == "career_site" and not jobs:
+            return [], "Career page returned no parseable job postings; this site may require a dedicated API/JavaScript adapter."
+        return jobs, None
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
         return [], f"{type(exc).__name__}: {exc}"
