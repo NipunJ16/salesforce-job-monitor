@@ -18,6 +18,15 @@ class MatchingTests(unittest.TestCase):
         self.assertGreaterEqual(score, 80)
         self.assertIn("Location preference match", reasons)
 
+    def test_software_engineer_salesforce_title_order_is_accepted(self):
+        job = {
+            "title": "Software Engineer, Salesforce",
+            "location": "Bengaluru, India",
+            "description": "4 years of Apex and Lightning Web Components development",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertGreater(score, 0)
+
     def test_generic_remote_needs_country_verification(self):
         job = {
             "title": "Salesforce Engineer",
@@ -46,6 +55,25 @@ class MatchingTests(unittest.TestCase):
         score, reasons = score_job(job, FILTERS)
         self.assertEqual(score, 0)
         self.assertEqual(reasons, ["Excluded by keyword"])
+
+    def test_generic_technical_support_role_is_excluded(self):
+        job = {
+            "title": "Sr. Software Engineer - Technical Support",
+            "location": "India - Ahmedabad, Bangalore",
+            "description": "4 years of experience supporting enterprise software, Salesforce exposure preferred",
+        }
+        score, reasons = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
+        self.assertEqual(reasons, ["Title is not a targeted Salesforce/CRM engineering role"])
+
+    def test_generic_technical_consultant_role_is_excluded(self):
+        job = {
+            "title": "Technical Consultant",
+            "location": "India - Ahmedabad, Bangalore",
+            "description": "4 years of technical consulting with Salesforce and CRM products",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
 
 
 if __name__ == "__main__":
