@@ -16,19 +16,19 @@ SESSION = requests.Session()
 USER_AGENT = "PersonalJobMonitor/1.0 (public career listings; contact: no-reply@example.invalid)"
 SESSION.headers.update({"User-Agent": USER_AGENT, "Accept": "application/json, text/html, application/xml;q=0.9, */*;q=0.8"})
 retry = Retry(
-    total=3,
-    connect=3,
-    read=3,
-    backoff_factor=0.6,
+    total=1,
+    connect=1,
+    read=1,
+    backoff_factor=0.3,
     status_forcelist=(429, 500, 502, 503, 504),
     allowed_methods=frozenset(["GET", "POST"]),
 )
 adapter = HTTPAdapter(max_retries=retry)
 SESSION.mount("https://", adapter)
 SESSION.mount("http://", adapter)
-TIMEOUT = 25
+TIMEOUT = 10
 MAX_WORKDAY_JOBS = 500
-MAX_GENERIC_JOB_PAGES = 8
+MAX_GENERIC_JOB_PAGES = 5
 _ROBOTS_CACHE = {}
 
 
@@ -443,7 +443,7 @@ def career_site(company):
     index_urls = [
         url for url in list(dict.fromkeys(index_urls))
         if _robots_allowed(url)
-    ][:4]
+    ][:3]
 
     candidate_details = []
     for link_url, label in landing_links:
