@@ -2,6 +2,7 @@ import json
 import re
 import time
 import xml.etree.ElementTree as ET
+import urllib.robotparser
 from datetime import datetime, timezone
 from html import unescape
 from html.parser import HTMLParser
@@ -27,7 +28,8 @@ SESSION.mount("https://", adapter)
 SESSION.mount("http://", adapter)
 TIMEOUT = 25
 MAX_WORKDAY_JOBS = 500
-MAX_GENERIC_JOB_PAGES = 25
+MAX_GENERIC_JOB_PAGES = 8
+_ROBOTS_CACHE = {}
 
 
 def clean_html(value):
@@ -279,6 +281,33 @@ def extract_job_postings_from_jsonld(raw, company_name, page_url):
     return jobs
 
 
+
+def _robots_allowed(url):
+    parts = urlsplit(url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    robots_url = urljoin(origin, "/robots.txt")
+    if robots_url not in _ROBOTS_CACHE:
+        parser = urllib.robotparser.RobotFileParser()
+        parser.set_url(robots_url)
+        try:
+            response = SESSION.get(robots_url, timeout=TIMEOUT)
+            if response.status_code == 404:
+                _ROBOTS_CACHE[robots_url] = None
+            elif response.ok:
+                parser.parse(response.text.splitlines())
+                _ROBOTS_CACHE[robots_url] = parser
+            else:
+                _ROBOTS_CACHE[robots_url] = False
+        except requests.RequestException:
+            _ROBOTS_CACHE[robots_url] = False
+
+    rules = _ROBOTS_CACHE[robots_url]
+    if rules is None:
+        return True
+    if rules is False:
+        return False
+    return rules.can_fetch(USER_AGENT, url)
+
 def _looks_like_job_url(url, text=""):
     parts = urlsplit(url)
     path = parts.path.lower()
@@ -396,6 +425,8 @@ def career_site(company):
     if not career_url:
         return []
 
+    if not _robots_allowed(career_url):
+        raise RuntimeError("Blocked by the site's robots.txt rules.")
     response = SESSION.get(career_url, timeout=TIMEOUT)
     response.raise_for_status()
     final_url = response.url
@@ -409,7 +440,10 @@ def career_site(company):
     for link_url, label in landing_links:
         if _looks_like_job_index(link_url, label) and link_url != final_url:
             index_urls.append(link_url)
-    index_urls = list(dict.fromkeys(index_urls))[:6]
+    index_urls = [
+        url for url in list(dict.fromkeys(index_urls))
+        if _robots_allowed(url)
+    ][:4]
 
     candidate_details = []
     for link_url, label in landing_links:
@@ -448,6 +482,8 @@ def career_site(company):
     for job_url, anchor_text in detail_links:
         if crawled >= page_limit:
             break
+        if not _robots_allowed(job_url):
+            continue
         crawled += 1
         try:
             detail = SESSION.get(job_url, timeout=TIMEOUT)
@@ -528,5 +564,5 @@ def collect_company(company):
         if ats == "career_site" and not jobs:
             return [], "Career page returned no parseable job postings; this site may require a dedicated API/JavaScript adapter."
         return jobs, None
-    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+    except (requests.RequestException, ValueError, KeyError, TypeError, RuntimeError) as exc:
         return [], f"{type(exc).__name__}: {exc}"
