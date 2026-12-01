@@ -36,6 +36,29 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
+      - name: Verify email secret availability
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: |
+          missing=0
+          for name in SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD EMAIL_TO; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::$name is not available to this workflow."
+              missing=1
+            else
+              echo "$name is configured."
+            fi
+          done
+
+          if [ "${{ inputs.dry_run }}" = "false" ] && [ "$missing" -ne 0 ]; then
+            echo "::error::Email secrets are incomplete. Add all five repository Actions secrets before live mode."
+            exit 1
+          fi
+
       - name: Collect, score and email
         env:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
