@@ -12,21 +12,36 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-SESSION = requests.Session()
-USER_AGENT = "PersonalJobMonitor/1.0 (public career listings; contact: no-reply@example.invalid)"
-SESSION.headers.update({"User-Agent": USER_AGENT, "Accept": "application/json, text/html, application/xml;q=0.9, */*;q=0.8"})
-retry = Retry(
-    total=1,
-    connect=1,
-    read=1,
-    backoff_factor=0.3,
-    status_forcelist=(429, 500, 502, 503, 504),
-    allowed_methods=frozenset(["GET", "POST"]),
-)
-adapter = HTTPAdapter(max_retries=retry)
-SESSION.mount("https://", adapter)
-SESSION.mount("http://", adapter)
+from threading import local
+
+_SESSION_LOCAL = local()
+USER_AGENT = "PersonalJobMonitor/1.0 (public career listings)"
 TIMEOUT = 10
+
+
+def _session():
+    session = getattr(_SESSION_LOCAL, "session", None)
+    if session is None:
+        session = requests.Session()
+        session.headers.update({
+            "User-Agent": USER_AGENT,
+            "Accept": "application/json, text/html, application/xml;q=0.9, */*;q=0.8",
+        })
+        retry = Retry(
+            total=1,
+            connect=1,
+            read=1,
+            backoff_factor=0.3,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=frozenset(["GET", "POST"]),
+        )
+        adapter = HTTPAdapter(max_retries=retry)
+        session.mount("https://", adapter)
+        session.mount("http://", adapter)
+        _SESSION_LOCAL.session = session
+    return session
+
+
 MAX_WORKDAY_JOBS = 500
 MAX_GENERIC_JOB_PAGES = 5
 _ROBOTS_CACHE = {}
@@ -55,7 +70,7 @@ def normalize(company, title, location, url, description="", posted_at=""):
 def greenhouse(company):
     board = company["board"]
     endpoint = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true"
-    response = SESSION.get(endpoint, timeout=TIMEOUT)
+    response = _session().get(endpoint, timeout=TIMEOUT)
     response.raise_for_status()
     return [
         normalize(company["name"], item.get("title"),
@@ -145,7 +160,7 @@ def workday(company):
             "offset": offset,
             "searchText": "",
         }
-        response = SESSION.post(endpoint, json=payload, timeout=TIMEOUT)
+        response = _session().post(endpoint, json=payload, timeout=TIMEOUT)
         response.raise_for_status()
         data = response.json()
         postings = data.get("jobPostings") or []
