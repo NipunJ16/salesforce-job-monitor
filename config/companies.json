@@ -2,7 +2,7 @@
   {
     "name": "Akamai",
     "ats": "career_site",
-    "career_url": "https://www.akamai.com/careers",
+    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs",
     "enabled": true
   },
   {
@@ -26,7 +26,7 @@
   {
     "name": "Oracle",
     "ats": "career_site",
-    "career_url": "https://careers.oracle.com/",
+    "career_url": "https://careers.oracle.com/en/sites/jobsearch/jobs?hl=en-IN",
     "enabled": true
   },
   {
@@ -38,7 +38,7 @@
   {
     "name": "Guidewire",
     "ats": "career_site",
-    "career_url": "https://www.guidewire.com/about/careers/jobs",
+    "career_url": "https://guidewire.wd5.myworkdayjobs.com/external",
     "enabled": true
   },
   {
@@ -82,8 +82,9 @@
   {
     "name": "NetApp",
     "ats": "career_site",
-    "career_url": "https://careers.netapp.com/",
-    "enabled": true
+    "career_url": "https://jobs.netapp.com/go/Information-Technology-Job/3561400/?q=&sortColumn=sort_title&sortDirection=asc",
+    "enabled": true,
+    "max_job_pages": 30
   },
   {
     "name": "Cisco",
@@ -185,7 +186,7 @@
   {
     "name": "ServiceTitan",
     "ats": "career_site",
-    "career_url": "https://www.servicetitan.com/careers",
+    "career_url": "https://servicetitan.wd1.myworkdayjobs.com/ServiceTitan",
     "enabled": true
   },
   {
@@ -203,7 +204,7 @@
   {
     "name": "American Express",
     "ats": "career_site",
-    "career_url": "https://aexp.eightfold.ai/careers",
+    "career_url": "https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs",
     "enabled": true
   },
   {
@@ -239,7 +240,7 @@
   {
     "name": "Microsoft",
     "ats": "career_site",
-    "career_url": "https://jobs.careers.microsoft.com/global/en/search",
+    "career_url": "https://careers.microsoft.com/v2/global/en/search",
     "enabled": true
   },
   {
@@ -251,7 +252,8 @@
   {
     "name": "Times Internet",
     "ats": "career_site",
-    "career_url": "https://timesinternet.in/careers",
-    "enabled": true
+    "career_url": "https://timesinternet.in/careers/job-list",
+    "enabled": true,
+    "max_job_pages": 12
   }
 ]
