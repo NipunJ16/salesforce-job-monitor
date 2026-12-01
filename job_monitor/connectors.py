@@ -82,7 +82,7 @@ def greenhouse(company):
 
 def lever(company):
     endpoint = f"https://api.lever.co/v0/postings/{company['site']}?mode=json"
-    response = SESSION.get(endpoint, timeout=TIMEOUT)
+    response = _session().get(endpoint, timeout=TIMEOUT)
     response.raise_for_status()
     jobs = []
     for item in response.json():
@@ -98,7 +98,7 @@ def lever(company):
 
 def ashby(company):
     endpoint = f"https://api.ashbyhq.com/posting-api/job-board/{company['board']}"
-    response = SESSION.get(endpoint, timeout=TIMEOUT)
+    response = _session().get(endpoint, timeout=TIMEOUT)
     response.raise_for_status()
     jobs = []
     for item in response.json().get("jobs", []):
@@ -116,7 +116,7 @@ def smartrecruiters(company):
     endpoint = f"https://api.smartrecruiters.com/v1/companies/{company['company']}/postings"
     jobs, offset = [], 0
     while True:
-        response = SESSION.get(endpoint, params={"limit": 100, "offset": offset}, timeout=TIMEOUT)
+        response = _session().get(endpoint, params={"limit": 100, "offset": offset}, timeout=TIMEOUT)
         response.raise_for_status()
         items = response.json().get("content", [])
         for item in items:
@@ -179,7 +179,7 @@ def workday(company):
             # Descriptions are fetched only for Salesforce/CRM-title jobs, avoiding
             # one detail request for every unrelated listing on large Workday boards.
             if re.search(r"\b(salesforce|crm)\b", title, re.IGNORECASE) and external_path:
-                detail_response = SESSION.get(f"{base}{external_path}", timeout=TIMEOUT)
+                detail_response = _session().get(f"{base}{external_path}", timeout=TIMEOUT)
                 detail_response.raise_for_status()
                 details = detail_response.json().get("jobPostingInfo") or {}
                 description = details.get("jobDescription") or ""
@@ -305,7 +305,7 @@ def _robots_allowed(url):
         parser = urllib.robotparser.RobotFileParser()
         parser.set_url(robots_url)
         try:
-            response = SESSION.get(robots_url, timeout=TIMEOUT)
+            response = _session().get(robots_url, timeout=TIMEOUT)
             if response.status_code == 404:
                 _ROBOTS_CACHE[robots_url] = None
             elif response.ok:
@@ -364,7 +364,7 @@ def _collect_sitemap_urls(root_url, company_name):
     robots_url = urljoin(origin, "/robots.txt")
     sitemap_urls = []
     try:
-        robots = SESSION.get(robots_url, timeout=TIMEOUT)
+        robots = _session().get(robots_url, timeout=TIMEOUT)
         if robots.ok:
             for line in robots.text.splitlines():
                 if line.lower().startswith("sitemap:"):
@@ -383,7 +383,7 @@ def _collect_sitemap_urls(root_url, company_name):
             continue
         visited.add(sitemap)
         try:
-            response = SESSION.get(sitemap, timeout=TIMEOUT)
+            response = _session().get(sitemap, timeout=TIMEOUT)
             if not response.ok or not response.text.lstrip().startswith("<"):
                 continue
             tree = ET.fromstring(response.content)
@@ -401,7 +401,7 @@ def _collect_sitemap_urls(root_url, company_name):
                     continue
                 visited.add(child)
                 try:
-                    child_response = SESSION.get(child, timeout=TIMEOUT)
+                    child_response = _session().get(child, timeout=TIMEOUT)
                     if not child_response.ok:
                         continue
                     child_tree = ET.fromstring(child_response.content)
@@ -442,7 +442,7 @@ def career_site(company):
 
     if not _robots_allowed(career_url):
         raise RuntimeError("Blocked by the site's robots.txt rules.")
-    response = SESSION.get(career_url, timeout=TIMEOUT)
+    response = _session().get(career_url, timeout=TIMEOUT)
     response.raise_for_status()
     final_url = response.url
     landing_parser, jobs, landing_links = _parse_career_page(
@@ -467,7 +467,7 @@ def career_site(company):
 
     for index_url in index_urls:
         try:
-            index_response = SESSION.get(index_url, timeout=TIMEOUT)
+            index_response = _session().get(index_url, timeout=TIMEOUT)
             if not index_response.ok:
                 continue
             _, index_jobs, index_links = _parse_career_page(
@@ -501,7 +501,7 @@ def career_site(company):
             continue
         crawled += 1
         try:
-            detail = SESSION.get(job_url, timeout=TIMEOUT)
+            detail = _session().get(job_url, timeout=TIMEOUT)
             if not detail.ok:
                 continue
             detail_parser, page_jobs, _ = _parse_career_page(
