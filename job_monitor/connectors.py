@@ -279,18 +279,39 @@ def extract_job_postings_from_jsonld(raw, company_name, page_url):
     return jobs
 
 
-def _looks_like_job_url(url, text):
+def _looks_like_job_url(url, text=""):
+    parts = urlsplit(url)
+    path = parts.path.lower()
+    label = (text or "").strip()
+    if not label or len(label) < 3 or len(label) > 160:
+        label = ""
+    patterns = (
+        r"/(jobs?|positions?|requisitions?|openings?|vacancies?)/[^/]{2,}",
+        r"/(job|position|requisition|opening)[-_][a-z0-9-]{3,}",
+        r"/jobdetail/",
+        r"/job-details/",
+        r"/careers/job/",
+    )
+    return (
+        any(re.search(pattern, path) for pattern in patterns)
+        or "gh_jid=" in url.lower()
+        or "jobid=" in url.lower()
+        or "job_id=" in url.lower()
+        or bool(label and re.search(r"\b(apply|view job|job details)\b", label, re.I) and "job" in path)
+    )
+
+
+def _looks_like_job_index(url, text=""):
     path = urlsplit(url).path.lower()
-    text = (text or "").strip()
-    if not text or len(text) < 4 or len(text) > 140:
-        return False
-    if re.search(r"/(jobs?|positions?|requisitions?|openings?|vacancies?)/[^/]{3,}", path):
-        return True
-    if "gh_jid=" in url or "jobid=" in url.lower() or "job_id=" in url.lower():
-        return True
-    if re.search(r"/(job|position|requisition|opening)[-_][a-z0-9-]{4,}", path):
-        return True
-    return False
+    label = (text or "").lower()
+    return (
+        bool(re.search(r"/(jobs?|job-search|job-listing|open-positions|vacancies)(/|$)", path))
+        or any(term in label for term in (
+            "view all jobs", "view jobs", "search jobs", "explore jobs",
+            "open positions", "current openings", "see opportunities",
+            "explore opportunities", "view open roles",
+        ))
+    )
 
 
 def _collect_sitemap_urls(root_url, company_name):
@@ -325,8 +346,10 @@ def _collect_sitemap_urls(root_url, company_name):
         except (requests.RequestException, ET.ParseError):
             continue
 
-        locs = [node.text.strip() for node in tree.iter() if node.tag.lower().endswith("loc") and node.text]
-        # Sitemap index: follow only sitemap names that appear job-related.
+        locs = [
+            node.text.strip() for node in tree.iter()
+            if node.tag.lower().endswith("loc") and node.text
+        ]
         child_maps = [loc for loc in locs if "sitemap" in urlsplit(loc).path.lower()]
         if child_maps:
             for child in child_maps[:4]:
@@ -346,15 +369,26 @@ def _collect_sitemap_urls(root_url, company_name):
                     continue
 
         for loc in locs:
-            path = urlsplit(loc).path.lower()
-            if re.search(r"/(jobs?|positions?|requisitions?|openings?|vacancies?)/", path):
+            if _looks_like_job_url(loc, "job details"):
                 job_urls.append(loc)
         if job_urls:
             break
 
-    # Stable de-duplication and same-domain preference; external ATS links are allowed
-    # only when the career page itself explicitly publishes them in its sitemap.
     return list(dict.fromkeys(job_urls))
+
+
+def _parse_career_page(company_name, page_url, html):
+    parser = _PageParser()
+    parser.feed(html)
+    jobs = []
+    for raw in parser.json_ld:
+        jobs.extend(extract_job_postings_from_jsonld(raw, company_name, page_url))
+    links = [
+        (urljoin(page_url, href), text)
+        for href, text in parser.links
+        if urljoin(page_url, href).startswith(("http://", "https://"))
+    ]
+    return parser, jobs, links
 
 
 def career_site(company):
@@ -365,54 +399,95 @@ def career_site(company):
     response = SESSION.get(career_url, timeout=TIMEOUT)
     response.raise_for_status()
     final_url = response.url
-    parser = _PageParser()
-    parser.feed(response.text)
+    landing_parser, jobs, landing_links = _parse_career_page(
+        company["name"], final_url, response.text
+    )
 
-    jobs = []
-    for raw in parser.json_ld:
-        jobs.extend(extract_job_postings_from_jsonld(raw, company["name"], final_url))
+    # Some vendors' career home pages only link to a separate job search page.
+    # Follow a small number of explicit job-index links first.
+    index_urls = []
+    for link_url, label in landing_links:
+        if _looks_like_job_index(link_url, label) and link_url != final_url:
+            index_urls.append(link_url)
+    index_urls = list(dict.fromkeys(index_urls))[:6]
 
-    candidate_links = []
-    for href, text in parser.links:
-        absolute = urljoin(final_url, href)
-        if absolute.startswith(("http://", "https://")) and _looks_like_job_url(absolute, text):
-            candidate_links.append((absolute, text))
-    for sitemap_url in _collect_sitemap_urls(final_url, company["name"]):
-        candidate_links.append((sitemap_url, ""))
+    candidate_details = []
+    for link_url, label in landing_links:
+        if _looks_like_job_url(link_url, label):
+            candidate_details.append((link_url, label))
 
-    seen = {job.get("url") for job in jobs}
-    page_limit = int(company.get("max_job_pages", MAX_GENERIC_JOB_PAGES))
-    for job_url, anchor_text in candidate_links:
-        if job_url in seen or len(seen) >= page_limit:
+    for index_url in index_urls:
+        try:
+            index_response = SESSION.get(index_url, timeout=TIMEOUT)
+            if not index_response.ok:
+                continue
+            _, index_jobs, index_links = _parse_career_page(
+                company["name"], index_response.url, index_response.text
+            )
+            jobs.extend(index_jobs)
+            for link_url, label in index_links:
+                if _looks_like_job_url(link_url, label):
+                    candidate_details.append((link_url, label))
+        except requests.RequestException:
             continue
-        seen.add(job_url)
+
+    for sitemap_url in _collect_sitemap_urls(final_url, company["name"]):
+        candidate_details.append((sitemap_url, ""))
+
+    # Stable de-duplication. Only pages explicitly linked from the career page,
+    # a career index linked from that page, or its public sitemap are followed.
+    detail_links = []
+    seen = set()
+    for link_url, label in candidate_details:
+        if link_url not in seen:
+            seen.add(link_url)
+            detail_links.append((link_url, label))
+
+    page_limit = int(company.get("max_job_pages", MAX_GENERIC_JOB_PAGES))
+    crawled = 0
+    for job_url, anchor_text in detail_links:
+        if crawled >= page_limit:
+            break
+        crawled += 1
         try:
             detail = SESSION.get(job_url, timeout=TIMEOUT)
             if not detail.ok:
                 continue
-            detail_parser = _PageParser()
-            detail_parser.feed(detail.text)
-            page_jobs = []
-            for raw in detail_parser.json_ld:
-                page_jobs.extend(extract_job_postings_from_jsonld(raw, company["name"], detail.url))
-
+            detail_parser, page_jobs, _ = _parse_career_page(
+                company["name"], detail.url, detail.text
+            )
             if page_jobs:
                 jobs.extend(page_jobs)
                 continue
 
-            # Conservative fallback: only use a job-detail URL and a non-generic page title.
-            page_title = " ".join(detail_parser.title_parts).strip()
-            page_title = re.sub(r"\s*[|–-]\s*(careers?|jobs?)\s*.*$", "", page_title, flags=re.IGNORECASE)
-            generic_titles = {"careers", "jobs", "job search", "search jobs", "open positions", "career opportunities"}
-            if page_title and page_title.lower() not in generic_titles and len(page_title) <= 140:
+            page_title = (
+                detail_parser.meta.get("og:title")
+                or detail_parser.meta.get("twitter:title")
+                or " ".join(detail_parser.title_parts).strip()
+                or anchor_text
+            )
+            page_title = re.sub(
+                r"\s*[|–-]\s*(careers?|jobs?)\s*.*$",
+                "",
+                page_title,
+                flags=re.IGNORECASE,
+            ).strip()
+            generic_titles = {
+                "careers", "jobs", "job search", "search jobs",
+                "open positions", "career opportunities",
+            }
+            if page_title and page_title.lower() not in generic_titles and len(page_title) <= 160:
                 jobs.append(normalize(
-                    company["name"], page_title or anchor_text, "",
-                    detail.url, detail_parser.meta.get("description", ""),
+                    company["name"],
+                    page_title,
+                    detail_parser.meta.get("joblocation", ""),
+                    detail.url,
+                    detail_parser.meta.get("description", ""),
+                    detail_parser.meta.get("dateposted", ""),
                 ))
         except requests.RequestException:
             continue
 
-    # Drop empty titles, duplicates and obvious company-level pages.
     unique = {}
     for job in jobs:
         if not job.get("title"):
