@@ -37,22 +37,42 @@ def run(dry_run=False):
     history = load_jobs()
     new_matches = []
     stats = {
-        "companies": len(companies), "configured": 0, "skipped_unconfigured": 0,
-        "jobs_seen": 0, "new_matches": 0, "errors": [],
+        "companies_in_watchlist": len(companies),
+        "sources_returned_data": 0,
+        "sources_with_errors": 0,
+        "jobs_seen": 0,
+        "new_matches": 0,
+        "source_results": [],
+        "errors": [],
     }
 
     for company in companies:
+        source_type = company.get("ats", "missing")
         jobs, error = collect_company(company)
+
         if error:
-            if error.startswith("ATS not configured") or error.startswith("Missing verified"):
-                stats["skipped_unconfigured"] += 1
-            else:
-                stats["errors"].append({"company": company["name"], "error": error})
+            stats["sources_with_errors"] += 1
+            result = {
+                "company": company["name"],
+                "source_type": source_type,
+                "status": "error",
+                "jobs_found": 0,
+                "error": error,
+            }
+            stats["source_results"].append(result)
+            stats["errors"].append(result)
             continue
 
-        stats["configured"] += 1
+        stats["sources_returned_data"] += 1
+        stats["jobs_seen"] += len(jobs)
+        stats["source_results"].append({
+            "company": company["name"],
+            "source_type": source_type,
+            "status": "ok",
+            "jobs_found": len(jobs),
+        })
+
         for job in jobs:
-            stats["jobs_seen"] += 1
             job_id = stable_id(job)
             job["job_id"] = job_id
             job["match_score"], _ = score_job(job, filters)
@@ -70,10 +90,11 @@ def run(dry_run=False):
                     new_matches.append(job)
 
     stats["new_matches"] = len(new_matches)
-    print(json.dumps(stats, indent=2))
+    print("SOURCE COLLECTION SUMMARY:")
+    print(json.dumps(stats, indent=2, ensure_ascii=False))
 
-    if stats["configured"] == 0:
-        raise SystemExit("No verified ATS source is configured. Add at least one verified company board before enabling scheduled scans.")
+    if stats["sources_returned_data"] == 0:
+        raise SystemExit("No configured career source returned a parsable job feed. Review the per-company source errors above.")
 
     if dry_run:
         print("DRY-RUN MATCH PREVIEW:")
