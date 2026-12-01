@@ -1,4 +1,5 @@
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -46,9 +47,13 @@ def run(dry_run=False):
         "errors": [],
     }
 
-    for company in companies:
+    # Independent company career sources can be checked concurrently. The
+    # collector itself applies low request timeouts and bounded per-site crawling.
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        collected = list(executor.map(collect_company, companies))
+
+    for company, (jobs, error) in zip(companies, collected):
         source_type = company.get("ats", "missing")
-        jobs, error = collect_company(company)
 
         if error:
             stats["sources_with_errors"] += 1
