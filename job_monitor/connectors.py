@@ -334,6 +334,7 @@ def _looks_like_job_url(url, text=""):
         r"/(job|position|requisition|opening)[-_][a-z0-9-]{3,}",
         r"/jobdetail/",
         r"/job-details/",
+        r"/job-detail/",
         r"/careers/job/",
     )
     return (
