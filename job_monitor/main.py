@@ -76,6 +76,17 @@ def run(dry_run=False):
         raise SystemExit("No verified ATS source is configured. Add at least one verified company board before enabling scheduled scans.")
 
     if dry_run:
+        print("DRY-RUN MATCH PREVIEW:")
+        for job in sorted(new_matches, key=lambda item: item.get("match_score", 0), reverse=True):
+            print(json.dumps({
+                "company": job.get("company"),
+                "title": job.get("title"),
+                "location": job.get("location"),
+                "match_score": job.get("match_score"),
+                "url": job.get("url"),
+                "matched_skills": job.get("matched_skills", []),
+                "match_reasons": job.get("match_reasons", []),
+            }, ensure_ascii=False))
         print("Dry run: no email sent and history not saved.")
         return stats
 
