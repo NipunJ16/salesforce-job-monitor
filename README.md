@@ -7,6 +7,8 @@ A cloud-run Python job tracker for Salesforce / CRM engineering roles. It uses c
 - Public job-board connectors for Greenhouse, Lever, Ashby and SmartRecruiters.
 - Configuration for the 41 target companies discussed. Conga is mapped to its public Greenhouse board (`conga`) and Veeva Systems to its Lever board (`veeva`); the remaining company ATS mappings are pending verification.
 - Rule-based job scoring; no paid AI API.
+- Email digest grouped into company sections, with each company's openings sorted by match score.
+- A role-title relevance gate to avoid generic technical-support/consulting roles merely mentioning Salesforce in the description.
 - JSON-based history and duplicate detection.
 - SMTP email digest, supporting implicit TLS (port 465) and STARTTLS (commonly port 587).
 - Manual GitHub Actions workflow with a safe dry-run option. The daily schedule is intentionally not enabled until the first live collection and email delivery are tested.
@@ -80,7 +82,7 @@ Common settings:
 
 For Gmail, use an App Password if your account is eligible and has 2-Step Verification enabled; do not use your normal account password. Microsoft 365 SMTP AUTH may be disabled by the account or tenant administrator.
 
-The app sends one digest when newly discovered jobs cross the notification threshold. No email is sent when there are no new matches.
+The app sends one digest when newly discovered jobs cross the notification threshold. The HTML and plain-text email versions group postings under company headings, with each company's roles sorted by match score. Generic technical support/consulting roles are excluded unless the role title itself identifies a Salesforce/CRM developer, engineer, administrator, platform or consultant role. No email is sent when there are no new matches.
 
 ## Deploy to GitHub Actions
 
