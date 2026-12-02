@@ -4,7 +4,7 @@
     "ats": "link_only",
     "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
     "enabled": true,
-    "source_note": "Always include filtered India/Remote career link in each digest; no automated collection."
+    "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
   {
     "name": "Salesforce",
@@ -26,10 +26,10 @@
   },
   {
     "name": "Oracle",
-    "ats": "career_site",
+    "ats": "oracle_hcm",
     "career_url": "https://careers.oracle.com/en/sites/jobsearch/jobs?hl=en-IN",
     "enabled": true,
-    "oracle_host": "eeho.fa.us2.oraclecloud.com",
+    "oracle_host": "careers.oracle.com",
     "oracle_site": "jobsearch"
   },
   {
@@ -40,10 +40,13 @@
   },
   {
     "name": "Guidewire",
-    "ats": "career_site",
-    "career_url": "https://www.guidewire.com/about/careers/jobs",
+    "ats": "workday",
+    "career_url": "https://guidewire.wd5.myworkdayjobs.com/external",
     "enabled": true,
-    "max_job_pages": 15
+    "max_job_pages": 15,
+    "workday_host": "guidewire.wd5.myworkdayjobs.com",
+    "tenant": "guidewire",
+    "site": "external"
   },
   {
     "name": "Veeva Systems",
@@ -63,7 +66,7 @@
     "ats": "link_only",
     "career_url": "https://workday.wd5.myworkdayjobs.com/Workday",
     "enabled": true,
-    "source_note": "Always include official Workday career search link in each digest; no automated collection."
+    "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
   {
     "name": "Informatica",
@@ -190,9 +193,12 @@
   },
   {
     "name": "ServiceTitan",
-    "ats": "career_site",
+    "ats": "workday",
     "career_url": "https://servicetitan.wd1.myworkdayjobs.com/ServiceTitan",
-    "enabled": true
+    "enabled": true,
+    "workday_host": "servicetitan.wd1.myworkdayjobs.com",
+    "tenant": "servicetitan",
+    "site": "ServiceTitan"
   },
   {
     "name": "JPMorgan Chase",
@@ -211,7 +217,7 @@
     "ats": "link_only",
     "career_url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India&locationId=300000000228786&locationLevel=country&mode=location",
     "enabled": true,
-    "source_note": "Always include filtered Salesforce + India career link in each digest; no automated collection."
+    "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
   {
     "name": "Mastercard",
@@ -248,7 +254,7 @@
     "ats": "link_only",
     "career_url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
     "enabled": true,
-    "source_note": "Always include official India careers page in each digest; no automated collection."
+    "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
   {
     "name": "Amazon",
