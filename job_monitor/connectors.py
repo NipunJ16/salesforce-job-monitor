@@ -178,7 +178,11 @@ def workday(company):
 
             # Descriptions are fetched only for Salesforce/CRM-title jobs, avoiding
             # one detail request for every unrelated listing on large Workday boards.
-            if re.search(r"\b(salesforce|crm)\b", title, re.IGNORECASE) and external_path:
+            if re.search(
+                r"\b(salesforce|sfdc|crm|business systems|enterprise applications|business applications|corporate systems)\b",
+                title,
+                re.IGNORECASE,
+            ) and external_path:
                 detail_response = _session().get(f"{base}{external_path}", timeout=TIMEOUT)
                 detail_response.raise_for_status()
                 details = detail_response.json().get("jobPostingInfo") or {}
@@ -196,6 +200,126 @@ def workday(company):
         time.sleep(0.15)
 
     return jobs
+
+
+def _oracle_requisitions_from_payload(payload):
+    """Return job requisition rows across Oracle HCM response envelope variants."""
+    rows = []
+    for item in payload.get("items", []) if isinstance(payload, dict) else []:
+        if not isinstance(item, dict):
+            continue
+        nested = item.get("requisitionList") or item.get("items") or item.get("requisitions")
+        if isinstance(nested, list):
+            rows.extend(row for row in nested if isinstance(row, dict))
+        elif any(key in item for key in ("Title", "title", "Id", "RequisitionNumber")):
+            rows.append(item)
+    if not rows and isinstance(payload, dict):
+        for key in ("requisitionList", "requisitions", "jobs"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                rows.extend(row for row in value if isinstance(row, dict))
+    return rows
+
+
+def _oracle_value(row, *keys):
+    for key in keys:
+        value = row.get(key)
+        if value not in (None, ""):
+            return value
+    return ""
+
+
+def oracle_hcm(company):
+    """Read public job requisitions exposed by an Oracle Candidate Experience site."""
+    host = company["oracle_host"]
+    site = company["oracle_site"]
+    base = f"https://{host}"
+    endpoint = f"{base}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
+    offset = 0
+    limit = 100
+    jobs_by_id = {}
+
+    while offset < 1200:
+        finder = f"findReqs;siteNumber={site},limit={limit},offset={offset},sortBy=POSTING_DATES_DESC"
+        params = {
+            "onlyData": "true",
+            "expand": "requisitionList.secondaryLocations",
+            "finder": finder,
+        }
+        response = _session().get(endpoint, params=params, timeout=TIMEOUT)
+        response.raise_for_status()
+        payload = response.json()
+        rows = _oracle_requisitions_from_payload(payload)
+        if not rows:
+            break
+
+        for row in rows:
+            req_id = _oracle_value(row, "Id", "id", "RequisitionId", "requisitionId")
+            title = _oracle_value(row, "Title", "title", "JobTitle", "jobTitle")
+            req_number = _oracle_value(row, "RequisitionNumber", "requisitionNumber")
+            location = _oracle_value(
+                row, "PrimaryLocation", "primaryLocation", "LocationName",
+                "locationName", "PrimaryLocationName"
+            )
+            description = _oracle_value(
+                row, "ExternalDescriptionStr", "externalDescriptionStr",
+                "JobDescription", "jobDescription", "Description", "description"
+            )
+            apply_url = _oracle_value(
+                row, "ExternalApplyURL", "externalApplyURL", "ExternalUrl",
+                "externalUrl", "ExternalURL"
+            )
+            if not apply_url:
+                apply_url = (
+                    f"{base}/hcmUI/CandidateExperience/en/sites/{site}/"
+                    f"job/{req_number or req_id}"
+                )
+            key = str(req_id or req_number or apply_url)
+            jobs_by_id[key] = normalize(
+                company["name"], title, location, urljoin(base, apply_url),
+                description,
+                _oracle_value(row, "PostedDate", "postedDate", "PostingDate", "postingDate"),
+            )
+
+        if len(rows) < limit:
+            break
+        offset += len(rows)
+        time.sleep(0.1)
+
+    # Some Oracle boards put descriptions only in the detail endpoint. Fetch details
+    # only for Salesforce/CRM or adjacent business-platform titles to limit requests.
+    for key, job in list(jobs_by_id.items()):
+        title = job.get("title", "")
+        if not re.search(
+            r"\b(salesforce|sfdc|crm|business systems|enterprise applications|business applications)\b",
+            title,
+            re.IGNORECASE,
+        ):
+            continue
+        if job.get("description"):
+            continue
+        detail_endpoint = f"{base}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails"
+        finder = f'ById;Id="{key}",siteNumber={site}'
+        try:
+            detail_response = _session().get(
+                detail_endpoint,
+                params={"onlyData": "true", "expand": "all", "finder": finder},
+                timeout=TIMEOUT,
+            )
+            detail_response.raise_for_status()
+            detail_payload = detail_response.json()
+            detail_rows = detail_payload.get("items", []) if isinstance(detail_payload, dict) else []
+            detail = detail_rows[0] if detail_rows and isinstance(detail_rows[0], dict) else {}
+            description = _oracle_value(
+                detail, "ExternalDescriptionStr", "externalDescriptionStr",
+                "JobDescription", "jobDescription", "Description", "description"
+            )
+            if description:
+                job["description"] = clean_html(description)
+        except (requests.RequestException, ValueError):
+            continue
+
+    return list(jobs_by_id.values())
 
 
 class _PageParser(HTMLParser):
@@ -555,6 +679,7 @@ CONNECTORS = {
     "ashby": ashby,
     "smartrecruiters": smartrecruiters,
     "workday": workday,
+    "oracle_hcm": oracle_hcm,
     "career_site": career_site,
 }
 
@@ -570,6 +695,7 @@ def collect_company(company):
         "ashby": ["board"],
         "smartrecruiters": ["company"],
         "workday": ["workday_host", "tenant", "site"],
+        "oracle_hcm": ["oracle_host", "oracle_site"],
         "career_site": ["career_url"],
     }[ats]
     missing = [key for key in required_keys if not company.get(key)]
@@ -577,8 +703,8 @@ def collect_company(company):
         return [], "Missing source configuration: " + ", ".join(missing)
     try:
         jobs = connector(company)
-        if ats == "career_site" and not jobs:
-            return [], "Career page returned no parseable job postings; this site may require a dedicated API/JavaScript adapter."
+        if ats in {"career_site", "oracle_hcm"} and not jobs:
+            return [], "Career source returned no parseable job postings; the page may require a dedicated API/JavaScript adapter."
         return jobs, None
     except (requests.RequestException, ValueError, KeyError, TypeError, RuntimeError) as exc:
         return [], f"{type(exc).__name__}: {exc}"
