@@ -1,13 +1,13 @@
 [
   {
     "company": "Akamai",
-    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?keyword=Salesforce&location=India",
+    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE&keyword=Salesforce",
     "filter_labels": [
       "Keyword: Salesforce, SFDC, CRM, Apex, LWC",
       "Location: India",
       "Work arrangement: Remote (where available)"
     ],
-    "instructions": "The keyword and India parameters are passed in the career search URL. Check the work arrangement filter for Remote."
+    "instructions": "India and Remote are preselected using the career site's location/workplace facets; Salesforce is added as a keyword. The career search page is provided directly."
   },
   {
     "company": "Workday",
@@ -21,22 +21,22 @@
   },
   {
     "company": "American Express",
-    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India",
+    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India&locationId=300000000228786&locationLevel=country&mode=location",
     "filter_labels": [
       "Keyword: Salesforce",
       "Location: India",
       "Also search: CRM, Business Systems, Enterprise Applications"
     ],
-    "instructions": "The keyword and India location are passed in the career search URL."
+    "instructions": "Salesforce keyword and India country location are passed in the official career search URL."
   },
   {
     "company": "Microsoft",
-    "url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
+    "url": "https://careers.microsoft.com/v2/global/en/search?lc=India&q=Salesforce",
     "filter_labels": [
       "Location: India (preselected)",
       "Keywords: Salesforce, CRM, Business Systems, Enterprise Applications, Apex, LWC",
       "Experience: 3–6 years"
     ],
-    "instructions": "India is preselected on the official jobs page. Use the job search field for the suggested keywords."
+    "instructions": "India and Salesforce are passed as search parameters on the official Microsoft careers search page. Add CRM, Business Systems, Enterprise Applications, Apex and LWC as separate keyword searches."
   }
 ]
