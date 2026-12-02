@@ -35,10 +35,25 @@ def stable_id(job):
 def run(dry_run=False):
     companies = [item for item in load_json("config/companies.json") if item.get("enabled", True)]
     filters = load_json("config/filters.json")
+    priority_pages = load_json("config/priority_career_pages.json")
     history = load_jobs()
     new_matches = []
+    collectable = [company for company in companies if company.get("ats") != "link_only"]
+    collected_by_name = {}
+
+    # Scan actual data sources concurrently. Link-only companies are deliberately
+    # not called; their official, filtered career links are included in every digest.
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        collected = list(executor.map(collect_company, collectable))
+    collected_by_name = {
+        company["name"]: result
+        for company, result in zip(collectable, collected)
+    }
+
     stats = {
         "companies_in_watchlist": len(companies),
+        "automated_sources": len(collectable),
+        "link_only_companies": 0,
         "sources_returned_data": 0,
         "sources_with_errors": 0,
         "jobs_seen": 0,
@@ -47,14 +62,20 @@ def run(dry_run=False):
         "errors": [],
     }
 
-    # Independent company career sources can be checked concurrently. The
-    # collector itself applies low request timeouts and bounded per-site crawling.
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        collected = list(executor.map(collect_company, companies))
-
-    for company, (jobs, error) in zip(companies, collected):
+    for company in companies:
         source_type = company.get("ats", "missing")
+        if source_type == "link_only":
+            stats["link_only_companies"] += 1
+            stats["source_results"].append({
+                "company": company["name"],
+                "source_type": "link_only",
+                "status": "link_only",
+                "jobs_found": 0,
+                "career_url": company.get("career_url", ""),
+            })
+            continue
 
+        jobs, error = collected_by_name.get(company["name"], ([], "Source was not scanned"))
         if error:
             stats["sources_with_errors"] += 1
             result = {
@@ -99,7 +120,7 @@ def run(dry_run=False):
     print(json.dumps(stats, indent=2, ensure_ascii=False))
 
     if stats["sources_returned_data"] == 0:
-        raise SystemExit("No configured career source returned a parsable job feed. Review the per-company source errors above.")
+        raise SystemExit("No automated career source returned a parseable job feed. Review the per-company source errors above.")
 
     if dry_run:
         print("DRY-RUN MATCH PREVIEW:")
@@ -109,19 +130,30 @@ def run(dry_run=False):
                 "title": job.get("title"),
                 "location": job.get("location"),
                 "match_score": job.get("match_score"),
+                "role_category": job.get("role_category"),
                 "url": job.get("url"),
                 "matched_skills": job.get("matched_skills", []),
                 "match_reasons": job.get("match_reasons", []),
+            }, ensure_ascii=False))
+        print("PRIORITY CAREER LINKS INCLUDED IN EMAIL:")
+        for item in priority_pages:
+            print(json.dumps({
+                "company": item.get("company"),
+                "url": item.get("url"),
+                "filter_labels": item.get("filter_labels", []),
             }, ensure_ascii=False))
         print("Dry run: no email sent and history not saved.")
         return stats
 
     # Send first, then persist, so a failed email does not mark jobs as notified.
     if new_matches:
-        send_digest(new_matches)
-        print(f"Sent email digest with {len(new_matches)} new match(es).")
+        send_digest(new_matches, priority_pages)
+        print(
+            f"Sent email digest with {len(new_matches)} new match(es) "
+            f"and {len(priority_pages)} priority career links."
+        )
     else:
-        print("No new matching jobs. No email sent.")
+        print("No new matching jobs. No email sent; job history will still be updated.")
     save_jobs(history)
     return stats
 
