@@ -1,6 +1,15 @@
 import re
 
 
+NON_INDIA_REMOTE_LOCATIONS = (
+    "united states", "usa", "u.s.a.", "canada", "united kingdom", "uk",
+    "ireland", "poland", "czech", "germany", "france", "spain", "italy",
+    "netherlands", "switzerland", "sweden", "norway", "denmark", "finland",
+    "australia", "new zealand", "singapore", "japan", "south korea",
+    "brazil", "mexico", "argentina", "israel", "united arab emirates",
+)
+
+
 def _text(job):
     return " ".join((job.get(key) or "") for key in ("title", "description", "location")).lower()
 
@@ -34,17 +43,16 @@ def _role_relevance(title, description, filters):
     if platform_title and role_title:
         return "direct", title_hits
 
-    # Allow adjacent internal application roles only when the job description
-    # contains Salesforce itself plus at least two Salesforce-specific technologies.
+    # Adjacent internal application roles need Salesforce plus at least two
+    # Salesforce-specific technologies in the job description.
     adjacent_terms = filters.get("adjacent_role_title_terms", [])
     is_adjacent_title = any(term in title for term in adjacent_terms)
     if is_adjacent_title:
         has_salesforce_context = any(
             _contains_phrase(description, term) for term in ("salesforce", "sfdc", "force.com")
         )
-        strong_skills = filters.get("strong_salesforce_skills", [])
         strong_hits = [
-            term for term in strong_skills
+            term for term in filters.get("strong_salesforce_skills", [])
             if _contains_phrase(description, term)
         ]
         if has_salesforce_context and len(strong_hits) >= 2:
@@ -108,6 +116,23 @@ def score_job(job, filters):
     ))
     generic_remote = "remote" in location and not location_hits and not remote_india
 
+    # A specified non-India location is outside the user's target market.
+    # A country-unspecified Remote role is retained at a low location score for manual review.
+    foreign_remote = generic_remote and any(
+        _contains_phrase(location, country) for country in NON_INDIA_REMOTE_LOCATIONS
+    )
+    if foreign_remote or (location and not location_hits and not remote_india and not generic_remote):
+        job["matched_skills"] = skill_hits
+        job["match_reasons"] = ["Location is outside the India/India-remote target"]
+        job["role_category"] = role_category
+        return 0, job["match_reasons"]
+
+    if not location:
+        job["matched_skills"] = skill_hits
+        job["match_reasons"] = ["Job location is not disclosed; excluded until location can be verified"]
+        job["role_category"] = role_category
+        return 0, job["match_reasons"]
+
     weights = filters["score_weights"]
     title_score = weights["title"] if role_category == "direct" else round(weights["title"] * 0.8)
     skill_score = round(weights["skills"] * min(len(skill_hits) / 5, 1), 1)
@@ -115,12 +140,8 @@ def score_job(job, filters):
 
     if location_hits or remote_india:
         location_score = weights["location"]
-    elif generic_remote:
-        location_score = round(weights["location"] * 0.35)
-    elif not location:
-        location_score = round(weights["location"] * 0.25)
     else:
-        location_score = 0
+        location_score = round(weights["location"] * 0.25)
 
     compensation_score = 0
     salary = re.search(
@@ -146,8 +167,8 @@ def score_job(job, filters):
         reasons.append("Skills: " + ", ".join(skill_hits[:8]))
     if location_hits or remote_india:
         reasons.append("Preferred India/location match")
-    elif generic_remote:
-        reasons.append("Remote stated; country eligibility needs verification")
+    else:
+        reasons.append("Remote role; country eligibility needs manual verification")
     if not salary:
         reasons.append("Compensation not disclosed")
 
