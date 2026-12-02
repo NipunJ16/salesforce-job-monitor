@@ -109,6 +109,15 @@ def run(dry_run=False):
                 job["first_seen_at"] = previous.get("first_seen_at", job.get("first_seen_at"))
                 job["status"] = previous.get("status", "New")
                 history[job_id] = {**previous, **job}
+
+                # Notify when a previously low-scoring posting becomes relevant
+                # after its description, location or other source fields change.
+                previous_score = previous.get("match_score", 0)
+                if (
+                    job["match_score"] >= filters["minimum_notification_score"]
+                    and previous_score < filters["minimum_notification_score"]
+                ):
+                    new_matches.append(job)
             else:
                 job["status"] = "New"
                 history[job_id] = job
