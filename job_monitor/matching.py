@@ -10,8 +10,7 @@ def _contains_phrase(text, phrase):
 
 
 def _is_excluded_title(title, filters):
-    excluded = filters.get("excluded_title_keywords", [])
-    excluded += filters.get("exclude_keywords", [])
+    excluded = list(filters.get("excluded_title_keywords", [])) + list(filters.get("exclude_keywords", []))
     return any(_contains_phrase(title, term) for term in excluded)
 
 
