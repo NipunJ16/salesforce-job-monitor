@@ -1,9 +1,10 @@
 [
   {
     "name": "Akamai",
-    "ats": "career_site",
-    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs",
-    "enabled": true
+    "ats": "link_only",
+    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
+    "enabled": true,
+    "source_note": "Always include filtered India/Remote career link in each digest; no automated collection."
   },
   {
     "name": "Salesforce",
@@ -25,9 +26,11 @@
   },
   {
     "name": "Oracle",
-    "ats": "career_site",
-    "career_url": "https://careers.oracle.com/en/sites/jobsearch/jobs?hl=en-IN",
-    "enabled": true
+    "ats": "oracle_hcm",
+    "career_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/jobs?location=India&locationId=300000000106947",
+    "enabled": true,
+    "oracle_host": "eeho.fa.us2.oraclecloud.com",
+    "oracle_site": "jobsearch"
   },
   {
     "name": "SAP",
@@ -38,8 +41,9 @@
   {
     "name": "Guidewire",
     "ats": "career_site",
-    "career_url": "https://guidewire.wd5.myworkdayjobs.com/external",
-    "enabled": true
+    "career_url": "https://www.guidewire.com/about/careers/jobs",
+    "enabled": true,
+    "max_job_pages": 15
   },
   {
     "name": "Veeva Systems",
@@ -56,9 +60,10 @@
   },
   {
     "name": "Workday",
-    "ats": "career_site",
+    "ats": "link_only",
     "career_url": "https://workday.wd5.myworkdayjobs.com/Workday",
-    "enabled": true
+    "enabled": true,
+    "source_note": "Always include official Workday career search link in each digest; no automated collection."
   },
   {
     "name": "Informatica",
@@ -203,9 +208,10 @@
   },
   {
     "name": "American Express",
-    "ats": "career_site",
-    "career_url": "https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs",
-    "enabled": true
+    "ats": "link_only",
+    "career_url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India&locationId=300000000228786&locationLevel=country&mode=location",
+    "enabled": true,
+    "source_note": "Always include filtered Salesforce + India career link in each digest; no automated collection."
   },
   {
     "name": "Mastercard",
@@ -239,9 +245,10 @@
   },
   {
     "name": "Microsoft",
-    "ats": "career_site",
-    "career_url": "https://careers.microsoft.com/v2/global/en/search",
-    "enabled": true
+    "ats": "link_only",
+    "career_url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
+    "enabled": true,
+    "source_note": "Always include official India careers page in each digest; no automated collection."
   },
   {
     "name": "Amazon",
