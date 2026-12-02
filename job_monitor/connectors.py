@@ -183,12 +183,17 @@ def workday(company):
                 title,
                 re.IGNORECASE,
             ) and external_path:
-                detail_response = _session().get(f"{base}{external_path}", timeout=TIMEOUT)
-                detail_response.raise_for_status()
-                details = detail_response.json().get("jobPostingInfo") or {}
-                description = details.get("jobDescription") or ""
-                location = details.get("location") or location
-                job_url = details.get("externalUrl") or job_url
+                # Workday's CXS detail resource uses /job/{jobId}, while
+                # externalPath is the public browser URL (/en-US/.../job/...).
+                path_match = re.search(r"/job/([^/?#]+)", external_path, re.IGNORECASE)
+                job_id = item.get("jobId") or (path_match.group(1) if path_match else "")
+                if job_id:
+                    detail_response = _session().get(f"{base}/job/{job_id}", timeout=TIMEOUT)
+                    detail_response.raise_for_status()
+                    details = detail_response.json().get("jobPostingInfo") or {}
+                    description = details.get("jobDescription") or ""
+                    location = details.get("location") or location
+                    job_url = details.get("externalUrl") or job_url
 
             jobs.append(normalize(
                 company["name"], title, location, job_url,
