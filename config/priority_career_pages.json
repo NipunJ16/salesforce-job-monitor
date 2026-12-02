@@ -1,42 +1,41 @@
 [
   {
     "company": "Akamai",
-    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE&keyword=Salesforce",
+    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
     "filter_labels": [
-      "Keyword: Salesforce, SFDC, CRM, Apex, LWC",
-      "Location: India",
-      "Work arrangement: Remote (where available)"
+      "India location: preselected",
+      "Remote workplace: preselected",
+      "Search keywords: Salesforce, SFDC, CRM, Apex, LWC"
     ],
-    "instructions": "The India location and Remote work-location facets are preselected; Salesforce is supplied as a keyword. The official listing page is opened directly."
+    "instructions": "The official page opens with India and Remote facets selected. Use the keyword field for Salesforce, then repeat with CRM, Apex and LWC."
   },
   {
     "company": "Workday",
-    "url": "https://workday.wd5.myworkdayjobs.com/Workday?search=Salesforce",
+    "url": "https://workday.wd5.myworkdayjobs.com/Workday",
     "filter_labels": [
-      "Keyword: Salesforce, SFDC, CRM, Apex, LWC",
+      "Search keywords: Salesforce, SFDC, CRM, Apex, LWC",
       "Location: India",
       "Experience: 3–6 years"
     ],
-    "instructions": "The keyword is prefilled; select India in the location filter and add CRM/Apex/LWC as additional searches."
+    "instructions": "Use the official Workday company careers search and apply the listed keyword and location filters."
   },
   {
     "company": "American Express",
-    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India&locationId=300000000228786&locationLevel=country&mode=location",
+    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?intlink=us-amex-career-en-us-search&location=india",
     "filter_labels": [
-      "Keyword: Salesforce",
-      "Location: India",
-      "Also search: CRM, Business Systems, Enterprise Applications"
+      "Location: India (prefiltered)",
+      "Search keywords: Salesforce, CRM, Business Systems, Enterprise Applications"
     ],
-    "instructions": "Salesforce keyword and India country location are included in the official search URL."
+    "instructions": "India is preselected in the official career search. Enter Salesforce or CRM in the job-title/skill/keyword field."
   },
   {
     "company": "Microsoft",
-    "url": "https://careers.microsoft.com/v2/global/en/search?lc=India&q=Salesforce",
+    "url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
     "filter_labels": [
-      "Location: India (preselected)",
-      "Keywords: Salesforce, CRM, Business Systems, Enterprise Applications, Apex, LWC",
+      "Location: India (official location page)",
+      "Search keywords: Salesforce, CRM, Business Systems, Enterprise Applications, Apex, LWC",
       "Experience: 3–6 years"
     ],
-    "instructions": "India and Salesforce are provided as search parameters. Add CRM, Business Systems, Enterprise Applications, Apex and LWC as separate keyword searches."
+    "instructions": "Open Microsoft's India careers page and enter the suggested terms in its job search."
   }
 ]
