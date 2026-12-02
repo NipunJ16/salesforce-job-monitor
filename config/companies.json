@@ -2,7 +2,7 @@
   {
     "name": "Akamai",
     "ats": "link_only",
-    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
+    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE&keyword=Salesforce",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
@@ -64,7 +64,7 @@
   {
     "name": "Workday",
     "ats": "link_only",
-    "career_url": "https://workday.wd5.myworkdayjobs.com/Workday",
+    "career_url": "https://workday.wd5.myworkdayjobs.com/Workday?search=Salesforce",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
@@ -252,7 +252,7 @@
   {
     "name": "Microsoft",
     "ats": "link_only",
-    "career_url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
+    "career_url": "https://careers.microsoft.com/v2/global/en/search?lc=India&q=Salesforce",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
