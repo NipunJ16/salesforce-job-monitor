@@ -16,7 +16,7 @@ class MatchingTests(unittest.TestCase):
         }
         score, reasons = score_job(job, FILTERS)
         self.assertGreaterEqual(score, 80)
-        self.assertIn("Location preference match", reasons)
+        self.assertIn("Preferred India/location match", reasons)
 
     def test_software_engineer_salesforce_title_order_is_accepted(self):
         job = {
@@ -27,6 +27,48 @@ class MatchingTests(unittest.TestCase):
         score, _ = score_job(job, FILTERS)
         self.assertGreater(score, 0)
 
+    def test_business_systems_analyst_with_strong_salesforce_evidence_is_accepted(self):
+        job = {
+            "title": "Business Systems Analyst",
+            "location": "India",
+            "description": (
+                "Own Salesforce platform enhancements. Work with Apex, Lightning Web Components, "
+                "Sales Cloud and Service Cloud. 4 years of relevant experience."
+            ),
+        }
+        score, reasons = score_job(job, FILTERS)
+        self.assertGreaterEqual(score, 65)
+        self.assertEqual(job["role_category"], "adjacent")
+        self.assertTrue(any("Adjacent business-systems role" in reason for reason in reasons))
+
+    def test_enterprise_applications_engineer_with_sfdc_and_apex_is_accepted(self):
+        job = {
+            "title": "Enterprise Applications Engineer",
+            "location": "Jaipur, Rajasthan, India",
+            "description": "Maintain SFDC integrations using Apex and Visualforce. 4 years experience.",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertGreater(score, 50)
+        self.assertEqual(job["role_category"], "adjacent")
+
+    def test_generic_software_engineer_with_salesforce_mentioned_in_description_is_rejected(self):
+        job = {
+            "title": "Software Engineer",
+            "location": "India",
+            "description": "Works with several systems, including Salesforce, Apex and LWC. 4 years experience.",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
+
+    def test_adjacent_role_without_strong_salesforce_evidence_is_rejected(self):
+        job = {
+            "title": "Business Systems Analyst",
+            "location": "India",
+            "description": "Supports internal business applications and CRM users. 4 years experience.",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
+
     def test_generic_remote_needs_country_verification(self):
         job = {
             "title": "Salesforce Engineer",
@@ -34,7 +76,7 @@ class MatchingTests(unittest.TestCase):
             "description": "4 years Salesforce, Apex and LWC",
         }
         _, reasons = score_job(job, FILTERS)
-        self.assertNotIn("Location preference match", reasons)
+        self.assertNotIn("Preferred India/location match", reasons)
         self.assertIn("Remote stated; country eligibility needs verification", reasons)
 
     def test_internal_is_not_mistaken_for_internship(self):
@@ -54,17 +96,16 @@ class MatchingTests(unittest.TestCase):
         }
         score, reasons = score_job(job, FILTERS)
         self.assertEqual(score, 0)
-        self.assertEqual(reasons, ["Excluded by keyword"])
+        self.assertEqual(reasons, ["Excluded by job-title filter"])
 
-    def test_generic_technical_support_role_is_excluded(self):
+    def test_technical_support_is_excluded_even_when_salesforce_is_in_title(self):
         job = {
-            "title": "Sr. Software Engineer - Technical Support",
-            "location": "India - Ahmedabad, Bangalore",
-            "description": "4 years of experience supporting enterprise software, Salesforce exposure preferred",
+            "title": "Salesforce Technical Support Engineer",
+            "location": "India",
+            "description": "4 years supporting Salesforce users and incidents.",
         }
-        score, reasons = score_job(job, FILTERS)
+        score, _ = score_job(job, FILTERS)
         self.assertEqual(score, 0)
-        self.assertEqual(reasons, ["Title is not a targeted Salesforce/CRM engineering role"])
 
     def test_generic_technical_consultant_role_is_excluded(self):
         job = {
@@ -74,6 +115,17 @@ class MatchingTests(unittest.TestCase):
         }
         score, _ = score_job(job, FILTERS)
         self.assertEqual(score, 0)
+
+    def test_matching_does_not_mutate_exclusion_filters(self):
+        filters = json.loads(json.dumps(FILTERS))
+        before = list(filters["exclude_keywords"])
+        for _ in range(3):
+            score_job({
+                "title": "Salesforce Developer",
+                "location": "India",
+                "description": "Apex, LWC and Salesforce development",
+            }, filters)
+        self.assertEqual(filters["exclude_keywords"], before)
 
 
 if __name__ == "__main__":
