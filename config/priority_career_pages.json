@@ -1,45 +1,42 @@
 [
   {
     "company": "Akamai",
-    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
-    "filters": [
+    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?keyword=Salesforce&location=India",
+    "filter_labels": [
+      "Keyword: Salesforce, SFDC, CRM, Apex, LWC",
       "Location: India",
-      "Workplace: Remote",
-      "Keywords: Salesforce, SFDC, CRM, Apex, LWC",
-      "Review Engineering, Business Systems and Enterprise Applications roles"
+      "Work arrangement: Remote (where available)"
     ],
-    "note": "India and Remote are preselected on the official career search page."
+    "instructions": "The keyword and India parameters are passed in the career search URL. Check the work arrangement filter for Remote."
   },
   {
     "company": "Workday",
-    "url": "https://workday.wd5.myworkdayjobs.com/Workday",
-    "filters": [
-      "Keywords: Salesforce, SFDC, CRM, Apex, LWC",
+    "url": "https://workday.wd5.myworkdayjobs.com/Workday?search=Salesforce",
+    "filter_labels": [
+      "Keyword: Salesforce, SFDC, CRM, Apex, LWC",
       "Location: India",
-      "Experience: 3–6 years",
-      "Role types: Developer, Engineer, Business Systems and Enterprise Applications"
+      "Experience: 3–6 years"
     ],
-    "note": "Open the official Workday job search and apply the suggested filters."
+    "instructions": "The keyword is prefilled; select India in the location filter and add CRM/Apex/LWC as additional searches."
   },
   {
     "company": "American Express",
-    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India&locationId=300000000228786&locationLevel=country&mode=location",
-    "filters": [
+    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India",
+    "filter_labels": [
       "Keyword: Salesforce",
       "Location: India",
-      "Also search: CRM, Business Systems, Enterprise Applications, Apex"
+      "Also search: CRM, Business Systems, Enterprise Applications"
     ],
-    "note": "The official career search supports keyword and India location filters."
+    "instructions": "The keyword and India location are passed in the career search URL."
   },
   {
     "company": "Microsoft",
     "url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
-    "filters": [
+    "filter_labels": [
       "Location: India (preselected)",
-      "Keywords: Salesforce, CRM, Business Systems, Enterprise Applications",
-      "Experience: 3–6 years",
-      "Check Software Engineering and internal business applications roles"
+      "Keywords: Salesforce, CRM, Business Systems, Enterprise Applications, Apex, LWC",
+      "Experience: 3–6 years"
     ],
-    "note": "India is preselected; enter the listed keywords in the official Microsoft job search."
+    "instructions": "India is preselected on the official jobs page. Use the job search field for the suggested keywords."
   }
 ]
