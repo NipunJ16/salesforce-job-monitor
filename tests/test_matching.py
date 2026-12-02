@@ -69,15 +69,35 @@ class MatchingTests(unittest.TestCase):
         score, _ = score_job(job, FILTERS)
         self.assertEqual(score, 0)
 
-    def test_generic_remote_needs_country_verification(self):
+    def test_remote_us_role_is_excluded(self):
         job = {
             "title": "Salesforce Engineer",
             "location": "Remote - United States",
             "description": "4 years Salesforce, Apex and LWC",
         }
-        _, reasons = score_job(job, FILTERS)
-        self.assertNotIn("Preferred India/location match", reasons)
-        self.assertIn("Remote stated; country eligibility needs verification", reasons)
+        score, reasons = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
+        self.assertIn("Location is outside the India/India-remote target", reasons)
+
+    def test_remote_without_country_is_retained_for_manual_review(self):
+        job = {
+            "title": "Salesforce Engineer",
+            "location": "Remote",
+            "description": "4 years Salesforce, Apex and LWC",
+        }
+        score, reasons = score_job(job, FILTERS)
+        self.assertGreater(score, 0)
+        self.assertIn("Remote role; country eligibility needs manual verification", reasons)
+
+    def test_missing_location_is_excluded(self):
+        job = {
+            "title": "Salesforce Engineer",
+            "location": "",
+            "description": "4 years Salesforce, Apex and LWC",
+        }
+        score, reasons = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
+        self.assertIn("Job location is not disclosed; excluded until location can be verified", reasons)
 
     def test_internal_is_not_mistaken_for_internship(self):
         job = {
