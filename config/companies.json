@@ -26,8 +26,8 @@
   },
   {
     "name": "Oracle",
-    "ats": "oracle_hcm",
-    "career_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/jobsearch/jobs?location=India&locationId=300000000106947",
+    "ats": "career_site",
+    "career_url": "https://careers.oracle.com/en/sites/jobsearch/jobs?hl=en-IN",
     "enabled": true,
     "oracle_host": "eeho.fa.us2.oraclecloud.com",
     "oracle_site": "jobsearch"
