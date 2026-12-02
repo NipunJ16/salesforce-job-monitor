@@ -27,10 +27,10 @@ def _role_relevance(title, description, filters):
     target_titles = filters.get("target_titles", [])
     title_hits = [term for term in target_titles if term in title]
 
-    platform_title = any(
-        _contains_phrase(title, term)
-        for term in ("salesforce", "sfdc", "crm", "apex")
+    explicit_salesforce_title = any(
+        _contains_phrase(title, term) for term in ("salesforce", "sfdc", "force.com", "apex")
     )
+    crm_title = _contains_phrase(title, "crm")
     role_terms = (
         "developer", "engineer", "administrator", "admin", "analyst",
         "architect", "consultant", "technical lead", "platform",
@@ -40,23 +40,25 @@ def _role_relevance(title, description, filters):
     )
     role_title = any(term in title for term in role_terms)
 
-    if platform_title and role_title:
+    has_salesforce_context = any(
+        _contains_phrase(description, term) for term in ("salesforce", "sfdc", "force.com")
+    )
+    strong_hits = [
+        term for term in filters.get("strong_salesforce_skills", [])
+        if _contains_phrase(description, term)
+    ]
+
+    if explicit_salesforce_title and role_title:
+        return "direct", title_hits
+    if crm_title and role_title and has_salesforce_context and len(strong_hits) >= 1:
         return "direct", title_hits
 
     # Adjacent internal application roles need Salesforce plus at least two
     # Salesforce-specific technologies in the job description.
     adjacent_terms = filters.get("adjacent_role_title_terms", [])
     is_adjacent_title = any(term in title for term in adjacent_terms)
-    if is_adjacent_title:
-        has_salesforce_context = any(
-            _contains_phrase(description, term) for term in ("salesforce", "sfdc", "force.com")
-        )
-        strong_hits = [
-            term for term in filters.get("strong_salesforce_skills", [])
-            if _contains_phrase(description, term)
-        ]
-        if has_salesforce_context and len(strong_hits) >= 2:
-            return "adjacent", title_hits
+    if is_adjacent_title and has_salesforce_context and len(strong_hits) >= 2:
+        return "adjacent", title_hits
 
     return None, title_hits
 
