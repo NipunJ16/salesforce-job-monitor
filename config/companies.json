@@ -2,7 +2,7 @@
   {
     "name": "Akamai",
     "ats": "link_only",
-    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE&keyword=Salesforce",
+    "career_url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
@@ -64,7 +64,7 @@
   {
     "name": "Workday",
     "ats": "link_only",
-    "career_url": "https://workday.wd5.myworkdayjobs.com/Workday?search=Salesforce",
+    "career_url": "https://workday.wd5.myworkdayjobs.com/Workday",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
@@ -215,7 +215,7 @@
   {
     "name": "American Express",
     "ats": "link_only",
-    "career_url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?keyword=Salesforce&location=India&locationId=300000000228786&locationLevel=country&mode=location",
+    "career_url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?intlink=us-amex-career-en-us-search&location=india",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
@@ -252,7 +252,7 @@
   {
     "name": "Microsoft",
     "ats": "link_only",
-    "career_url": "https://careers.microsoft.com/v2/global/en/search?lc=India&q=Salesforce",
+    "career_url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
     "enabled": true,
     "source_note": "Included in every job digest with official career link and recommended filters; automated listing collection is not enabled."
   },
