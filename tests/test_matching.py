@@ -27,6 +27,24 @@ class MatchingTests(unittest.TestCase):
         score, _ = score_job(job, FILTERS)
         self.assertGreater(score, 0)
 
+    def test_generic_crm_engineer_without_salesforce_evidence_is_rejected(self):
+        job = {
+            "title": "CRM Engineer",
+            "location": "India",
+            "description": "4 years working on customer relationship management software.",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertEqual(score, 0)
+
+    def test_crm_engineer_with_sfdc_and_apex_evidence_is_accepted(self):
+        job = {
+            "title": "CRM Engineer",
+            "location": "India",
+            "description": "4 years supporting SFDC integrations with Apex and Salesforce Flows.",
+        }
+        score, _ = score_job(job, FILTERS)
+        self.assertGreater(score, 0)
+
     def test_business_systems_analyst_with_strong_salesforce_evidence_is_accepted(self):
         job = {
             "title": "Business Systems Analyst",
