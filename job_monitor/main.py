@@ -32,6 +32,11 @@ def stable_id(job):
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]
 
 
+def crossed_notification_threshold(current_score, previous_job, threshold):
+    previous_score = previous_job.get("match_score", 0) if previous_job else 0
+    return current_score >= threshold and previous_score < threshold
+
+
 def run(dry_run=False):
     companies = [item for item in load_json("config/companies.json") if item.get("enabled", True)]
     filters = load_json("config/filters.json")
@@ -112,10 +117,8 @@ def run(dry_run=False):
 
                 # Notify when a previously low-scoring posting becomes relevant
                 # after its description, location or other source fields change.
-                previous_score = previous.get("match_score", 0)
-                if (
-                    job["match_score"] >= filters["minimum_notification_score"]
-                    and previous_score < filters["minimum_notification_score"]
+                if crossed_notification_threshold(
+                    job["match_score"], previous, filters["minimum_notification_score"]
                 ):
                     new_matches.append(job)
             else:
