@@ -5,65 +5,114 @@ def _text(job):
     return " ".join((job.get(key) or "") for key in ("title", "description", "location")).lower()
 
 
-def _has_salesforce_role_title(title, target_titles):
-    if any(term in title for term in target_titles):
-        return True
+def _contains_phrase(text, phrase):
+    return re.search(r"(?<![a-z0-9])" + re.escape(phrase.lower()) + r"(?![a-z0-9])", text) is not None
 
-    # Also accept common title ordering such as "Software Engineer, Salesforce".
-    salesforce_or_crm = "salesforce" in title or re.search(r"\bcrm\b", title) is not None
-    role_terms = (
-        "developer", "engineer", "administrator", "admin",
-        "technical lead", "platform engineer", "consultant",
+
+def _is_excluded_title(title, filters):
+    excluded = filters.get("excluded_title_keywords", [])
+    excluded += filters.get("exclude_keywords", [])
+    return any(_contains_phrase(title, term) for term in excluded)
+
+
+def _role_relevance(title, description, filters):
+    target_titles = filters.get("target_titles", [])
+    title_hits = [term for term in target_titles if term in title]
+
+    platform_title = any(
+        _contains_phrase(title, term)
+        for term in ("salesforce", "sfdc", "crm", "apex")
     )
-    return bool(salesforce_or_crm and any(term in title for term in role_terms))
+    role_terms = (
+        "developer", "engineer", "administrator", "admin", "analyst",
+        "architect", "consultant", "technical lead", "platform",
+        "product owner", "business systems", "enterprise applications",
+        "business applications", "corporate systems", "commercial systems",
+        "internal applications",
+    )
+    role_title = any(term in title for term in role_terms)
+
+    if platform_title and role_title:
+        return "direct", title_hits
+
+    # Allow adjacent internal application roles only when the job description
+    # contains Salesforce itself plus at least two Salesforce-specific technologies.
+    adjacent_terms = filters.get("adjacent_role_title_terms", [])
+    is_adjacent_title = any(term in title for term in adjacent_terms)
+    if is_adjacent_title:
+        has_salesforce_context = any(
+            _contains_phrase(description, term) for term in ("salesforce", "sfdc", "force.com")
+        )
+        strong_skills = filters.get("strong_salesforce_skills", [])
+        strong_hits = [
+            term for term in strong_skills
+            if _contains_phrase(description, term)
+        ]
+        if has_salesforce_context and len(strong_hits) >= 2:
+            return "adjacent", title_hits
+
+    return None, title_hits
+
+
+def _experience_score(text, filters, weight):
+    values = re.findall(
+        r"(\d+)\s*(?:\+|[-–]\s*\d+|to\s+\d+)?\s*(?:years?|yrs?)",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if not values:
+        return round(weight * 0.5)
+
+    min_years = filters["experience_min_years"]
+    max_years = filters["experience_max_years"]
+    years = [int(value) for value in values]
+
+    if any(min_years <= value <= max_years for value in years):
+        return weight
+    if any(min_years - 1 <= value <= max_years + 1 for value in years):
+        return round(weight * 0.6)
+    return 0
 
 
 def score_job(job, filters):
-    text = _text(job)
-    title = (job.get("title") or "").lower()
+    title = (job.get("title") or "").strip().lower()
+    description = (job.get("description") or "").lower()
     location = (job.get("location") or "").lower()
+    text = _text(job)
 
-    excluded = any(
-        re.search(r"\b" + re.escape(word) + r"\b", text)
-        for word in filters["exclude_keywords"]
-    )
-    if excluded:
+    if _is_excluded_title(title, filters):
         job["matched_skills"] = []
-        job["match_reasons"] = ["Excluded by keyword"]
+        job["match_reasons"] = ["Excluded by job-title filter"]
+        job["role_category"] = "excluded"
         return 0, job["match_reasons"]
 
-    title_hits = [term for term in filters["target_titles"] if term in title]
-    skill_hits = [term for term in filters["skill_keywords"] if term in text]
+    role_category, title_hits = _role_relevance(title, description, filters)
+    skill_hits = [
+        term for term in filters.get("skill_keywords", [])
+        if _contains_phrase(text, term)
+    ]
 
-    # Do not let generic support/consulting roles pass solely because their
-    # descriptions mention Salesforce. Salesforce/CRM must be part of the role title.
-    if not _has_salesforce_role_title(title, filters["target_titles"]):
+    if not role_category:
         job["matched_skills"] = skill_hits
-        job["match_reasons"] = ["Title is not a targeted Salesforce/CRM engineering role"]
+        job["match_reasons"] = [
+            "No direct Salesforce/CRM title match or strong Salesforce evidence for an adjacent business-systems role"
+        ]
+        job["role_category"] = "not_relevant"
         return 0, job["match_reasons"]
 
-    location_hits = [term for term in filters["preferred_locations"] if term in location]
+    location_hits = [
+        term for term in filters["preferred_locations"]
+        if _contains_phrase(location, term)
+    ]
     remote_india = any(term in location for term in (
         "remote - india", "india remote", "remote, india", "remote india", "remote (india)"
     ))
     generic_remote = "remote" in location and not location_hits and not remote_india
 
     weights = filters["score_weights"]
-    title_score = weights["title"]
+    title_score = weights["title"] if role_category == "direct" else round(weights["title"] * 0.8)
     skill_score = round(weights["skills"] * min(len(skill_hits) / 5, 1), 1)
-
-    experience_score = round(weights["experience"] * 0.5)
-    experience_values = re.findall(
-        r"(\d+)\s*(?:\+|to|-|–)?\s*(?:\d+\s*)?(?:years|yrs)", text
-    )
-    if experience_values:
-        years = [int(value) for value in experience_values]
-        if any(filters["experience_min_years"] <= value <= filters["experience_max_years"] for value in years):
-            experience_score = weights["experience"]
-        elif any(filters["experience_min_years"] - 1 <= value <= filters["experience_max_years"] + 1 for value in years):
-            experience_score = round(weights["experience"] * 0.6)
-        else:
-            experience_score = 0
+    experience_score = _experience_score(text, filters, weights["experience"])
 
     if location_hits or remote_india:
         location_score = weights["location"]
@@ -75,16 +124,29 @@ def score_job(job, filters):
         location_score = 0
 
     compensation_score = 0
-    salary = re.search(r"(?:inr|₹|rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|lac)", text)
+    salary = re.search(
+        r"(?:inr|₹|rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|lac)",
+        text,
+    )
     if salary and float(salary.group(1)) >= filters["target_ctc_lpa"]:
         compensation_score = weights["compensation"]
 
-    total = min(100, round(title_score + skill_score + experience_score + location_score + compensation_score))
-    reasons = ["Title: " + ", ".join(title_hits[:3]) if title_hits else "Salesforce/CRM role title match"]
+    total = min(
+        100,
+        round(title_score + skill_score + experience_score + location_score + compensation_score),
+    )
+
+    reasons = [
+        "Direct Salesforce/CRM role title match"
+        if role_category == "direct"
+        else "Adjacent business-systems role with strong Salesforce technology evidence"
+    ]
+    if title_hits:
+        reasons.append("Title keywords: " + ", ".join(title_hits[:4]))
     if skill_hits:
-        reasons.append("Skills: " + ", ".join(skill_hits[:6]))
+        reasons.append("Skills: " + ", ".join(skill_hits[:8]))
     if location_hits or remote_india:
-        reasons.append("Location preference match")
+        reasons.append("Preferred India/location match")
     elif generic_remote:
         reasons.append("Remote stated; country eligibility needs verification")
     if not salary:
@@ -92,4 +154,5 @@ def score_job(job, filters):
 
     job["matched_skills"] = skill_hits
     job["match_reasons"] = reasons
+    job["role_category"] = role_category
     return total, reasons
