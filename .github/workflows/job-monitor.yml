@@ -1,6 +1,9 @@
 name: Daily Job Monitor
 
 on:
+  schedule:
+    # 03:30 UTC = 09:00 India Standard Time
+    - cron: "30 3 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -19,7 +22,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -54,7 +57,7 @@ jobs:
             fi
           done
 
-          if [ "${{ inputs.dry_run }}" = "false" ] && [ "$missing" -ne 0 ]; then
+          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.dry_run }}" = "false" ]; } && [ "$missing" -ne 0 ]; then
             echo "::error::Email secrets are incomplete. Add all five repository Actions secrets before live mode."
             exit 1
           fi
@@ -67,14 +70,14 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python -m job_monitor.main --dry-run
-          else
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.dry_run }}" = "false" ]; then
             python -m job_monitor.main
+          else
+            python -m job_monitor.main --dry-run
           fi
 
       - name: Commit job history
-        if: ${{ inputs.dry_run == false }}
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
         run: |
           git config user.name "job-monitor[bot]"
           git config user.email "job-monitor[bot]@users.noreply.github.com"

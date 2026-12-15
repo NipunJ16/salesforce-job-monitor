@@ -69,13 +69,35 @@ def _priority_pages_html(priority_pages):
       </section>"""
 
 
-def _plain_text(grouped, total_jobs, priority_pages):
+def _plain_text(grouped, total_jobs, priority_pages, run_stats=None, status_only=False):
     company_count = len(grouped)
-    lines = [
-        "Salesforce Job Monitor",
-        f"{total_jobs} new matching job(s) across {company_count} compan{'y' if company_count == 1 else 'ies'}.",
-        "",
-    ]
+    if status_only:
+        lines = [
+            "Salesforce Job Monitor — Daily scan complete",
+            "No new matching jobs were found in this run.",
+            "",
+        ]
+    else:
+        lines = [
+            "Salesforce Job Monitor",
+            f"{total_jobs} new matching job(s) across {company_count} compan{'y' if company_count == 1 else 'ies'}.",
+            "",
+        ]
+
+    if run_stats:
+        lines.extend([
+            "SCAN SUMMARY",
+            f"Companies monitored: {run_stats.get('companies_in_watchlist', 0)}",
+            f"Automated sources responding: {run_stats.get('sources_returned_data', 0)} / {run_stats.get('automated_sources', 0)}",
+            f"Job records checked: {run_stats.get('jobs_seen', 0)}",
+            f"Source errors: {run_stats.get('sources_with_errors', 0)}",
+            "",
+        ])
+        if run_stats.get("errors"):
+            lines.append("SOURCES NEEDING ATTENTION")
+            for item in run_stats["errors"]:
+                lines.append(f"• {item.get('company')}: {item.get('error')}")
+            lines.append("")
     for company, company_jobs in grouped.items():
         lines.append(f"{company} — {len(company_jobs)} opening(s)")
         lines.append("-" * (len(company) + 22))
@@ -102,7 +124,7 @@ def _plain_text(grouped, total_jobs, priority_pages):
     return "\n".join(lines)
 
 
-def build_digest_bodies(jobs, priority_pages=None):
+def build_digest_bodies(jobs, priority_pages=None, run_stats=None, status_only=False):
     priority_pages = priority_pages or []
     grouped = group_jobs_by_company(jobs or [])
     total_jobs = len(jobs or [])
@@ -124,10 +146,35 @@ def build_digest_bodies(jobs, priority_pages=None):
         </section>""")
 
     company_count = len(grouped)
-    if total_jobs:
+    if status_only:
+        summary = "Daily scan complete — no new matching jobs found."
+    elif total_jobs:
         summary = f"{total_jobs} new matching job(s) across {company_count} compan{'y' if company_count == 1 else 'ies'}."
     else:
         summary = "No new matching jobs were found in this run."
+
+    scan_summary = ""
+    if run_stats:
+        scan_summary = f"""
+        <section style="margin:20px 0 0;padding:14px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px">
+          <h3 style="margin:0 0 8px;font-size:15px;color:#202124">Scan summary</h3>
+          <div style="font-size:13px;color:#4b5563;line-height:1.7">
+            Companies monitored: {run_stats.get('companies_in_watchlist', 0)}<br>
+            Automated sources responding: {run_stats.get('sources_returned_data', 0)} / {run_stats.get('automated_sources', 0)}<br>
+            Job records checked: {run_stats.get('jobs_seen', 0)}<br>
+            Source errors: {run_stats.get('sources_with_errors', 0)}
+          </div>
+        </section>"""
+        if run_stats.get("errors"):
+            error_rows = "".join(
+                f"<li><strong>{escape(item.get('company', 'Company'))}</strong>: {escape(item.get('error', 'Source error'))}</li>"
+                for item in run_stats["errors"]
+            )
+            scan_summary += f"""
+            <section style="margin:12px 0 0;padding:14px;border:1px solid #f3d2a2;border-radius:8px">
+              <h3 style="margin:0 0 8px;font-size:14px;color:#8a4b08">Sources needing attention</h3>
+              <ul style="margin:0;padding-left:20px;color:#6b4f2a;font-size:12px;line-height:1.6">{error_rows}</ul>
+            </section>"""
 
     html = f"""<!doctype html>
     <html><body style="margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#202124;background:#ffffff">
@@ -135,6 +182,7 @@ def build_digest_bodies(jobs, priority_pages=None):
         <h2 style="margin:0 0 8px;font-size:24px">Salesforce Job Monitor</h2>
         <p style="margin:0;color:#5f6368;font-size:14px">{summary}</p>
         {''.join(company_sections)}
+        {scan_summary}
         {_priority_pages_html(priority_pages)}
         <p style="margin-top:24px;color:#6b7280;font-size:12px">
           Verify role, location and eligibility on the employer's official application page.
@@ -142,12 +190,12 @@ def build_digest_bodies(jobs, priority_pages=None):
       </div>
     </body></html>"""
 
-    plain = _plain_text(grouped, total_jobs, priority_pages)
+    plain = _plain_text(grouped, total_jobs, priority_pages, run_stats, status_only)
     return plain, html
 
 
-def send_digest(jobs, priority_pages=None):
-    if not jobs:
+def send_digest(jobs, priority_pages=None, run_stats=None, status_only=False):
+    if not jobs and not status_only:
         return False
 
     required = ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "EMAIL_TO"]
@@ -156,15 +204,18 @@ def send_digest(jobs, priority_pages=None):
         raise RuntimeError("Missing email secrets: " + ", ".join(missing))
 
     priority_pages = priority_pages or []
-    plain, html = build_digest_bodies(jobs, priority_pages)
+    plain, html = build_digest_bodies(jobs, priority_pages, run_stats, status_only)
     grouped = group_jobs_by_company(jobs)
     company_count = len(grouped)
 
     message = EmailMessage()
-    message["Subject"] = (
-        f"Job Monitor: {len(jobs)} new match(es) across {company_count} compan"
-        f"{'y' if company_count == 1 else 'ies'}"
-    )
+    if status_only:
+        message["Subject"] = "Job Monitor: Daily scan complete — no new matches"
+    else:
+        message["Subject"] = (
+            f"Job Monitor: {len(jobs)} new match(es) across {company_count} compan"
+            f"{'y' if company_count == 1 else 'ies'}"
+        )
     message["From"] = os.environ["SMTP_USERNAME"]
     message["To"] = os.environ["EMAIL_TO"]
     message.set_content(plain)

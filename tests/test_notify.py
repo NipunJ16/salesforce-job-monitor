@@ -26,6 +26,32 @@ class NotificationGroupingTests(unittest.TestCase):
         ])
         self.assertIn("Other companies", grouped)
 
+    def test_no_match_status_email_contains_scan_summary_and_priority_links(self):
+        priority_pages = [{
+            "company": "Akamai",
+            "url": "https://careers.example.com/akamai",
+            "filter_labels": ["Location: India", "Keyword: Salesforce"],
+            "instructions": "Select remote roles."
+        }]
+        run_stats = {
+            "companies_in_watchlist": 41,
+            "automated_sources": 37,
+            "sources_returned_data": 34,
+            "sources_with_errors": 3,
+            "jobs_seen": 1200,
+            "errors": [{"company": "Oracle", "error": "Public listing page not parseable"}]
+        }
+        plain, html = build_digest_bodies(
+            [], priority_pages, run_stats=run_stats, status_only=True
+        )
+        self.assertIn("No new matching jobs", plain)
+        self.assertIn("34 / 37", plain)
+        self.assertIn("Oracle", plain)
+        self.assertIn("Akamai", plain)
+        self.assertIn("Daily scan complete", html)
+        self.assertIn("Sources needing attention", html)
+        self.assertIn("Akamai", html)
+
     def test_priority_pages_appear_in_both_html_and_text_digests(self):
         priority_pages = [
             {
