@@ -5,6 +5,10 @@ on:
     # 03:30 UTC = 09:00 India Standard Time
     - cron: "30 3 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "config/live-email-test-trigger.txt"
     inputs:
       dry_run:
         description: "Test collection and matching without sending email or saving job history"
@@ -57,7 +61,7 @@ jobs:
             fi
           done
 
-          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.dry_run }}" = "false" ]; } && [ "$missing" -ne 0 ]; then
+          if { [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ "${{ inputs.dry_run }}" = "false" ]; } && [ "$missing" -ne 0 ]; then
             echo "::error::Email secrets are incomplete. Add all five repository Actions secrets before live mode."
             exit 1
           fi
@@ -70,14 +74,14 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.dry_run }}" = "false" ]; then
-            python -m job_monitor.main
-          else
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
             python -m job_monitor.main --dry-run
+          else
+            python -m job_monitor.main
           fi
 
       - name: Commit job history
-        if: ${{ github.event_name == 'schedule' || inputs.dry_run == false }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run == false }}
         run: |
           git config user.name "job-monitor[bot]"
           git config user.email "job-monitor[bot]@users.noreply.github.com"
