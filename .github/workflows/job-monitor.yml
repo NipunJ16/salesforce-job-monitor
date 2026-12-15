@@ -5,17 +5,16 @@ on:
     # 03:30 UTC = 09:00 India Standard Time
     - cron: "30 3 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "config/live-email-test-trigger.txt"
     inputs:
       dry_run:
         description: "Test collection and matching without sending email or saving job history"
         required: true
         type: boolean
         default: true
-
+  push:
+    branches: [main]
+    paths:
+      - "config/live-email-test-trigger.txt"
 permissions:
   contents: write
 
