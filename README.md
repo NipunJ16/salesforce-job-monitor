@@ -39,6 +39,12 @@ The no-match status email is controlled by `config/settings.json`:
 
 Manual workflow runs default to `dry_run=true`; select `false` only when you intend to send an email and update job history. Scheduled runs are live.
 
+## Run a full source dry run
+
+Use Actions → **Full Career Source Dry Run** → Run workflow to check all configured company sources without sending email or writing job history. This workflow runs the unit tests first, then runs `python -m job_monitor.main --dry-run`.
+
+It also runs when `config/full-source-scan-trigger.txt` changes on `main`. Ordinary code changes do not trigger the full scan. The daily live monitor is a separate workflow.
+
 ## Email setup
 
 Keep these repository Actions secrets configured:
