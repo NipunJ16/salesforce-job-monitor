@@ -26,11 +26,14 @@
   },
   {
     "name": "Oracle",
-    "ats": "oracle_hcm",
-    "career_url": "https://careers.oracle.com/en/sites/jobsearch/jobs?hl=en-IN",
+    "ats": "career_site",
+    "career_url": "https://careers.oracle.com/en/sites/jobsearch/jobs?lastSelectedFacet=locations&location=india&locationId=300000000106947",
     "enabled": true,
     "oracle_host": "careers.oracle.com",
-    "oracle_site": "jobsearch"
+    "oracle_site": "jobsearch",
+    "max_index_pages": 5,
+    "max_job_pages": 20,
+    "source_note": "Uses Oracle's public careers search page; the documented Candidate Experience REST resource is internal-use only."
   },
   {
     "name": "SAP",
@@ -40,13 +43,15 @@
   },
   {
     "name": "Guidewire",
-    "ats": "workday",
-    "career_url": "https://guidewire.wd5.myworkdayjobs.com/external",
+    "ats": "career_site",
+    "career_url": "https://www.guidewire.com/about/careers/jobs",
     "enabled": true,
-    "max_job_pages": 15,
+    "max_job_pages": 25,
     "workday_host": "guidewire.wd5.myworkdayjobs.com",
     "tenant": "guidewire",
-    "site": "external"
+    "site": "external",
+    "max_index_pages": 5,
+    "request_delay_seconds": 0.12
   },
   {
     "name": "Veeva Systems",
@@ -193,12 +198,15 @@
   },
   {
     "name": "ServiceTitan",
-    "ats": "workday",
-    "career_url": "https://servicetitan.wd1.myworkdayjobs.com/ServiceTitan",
+    "ats": "career_site",
+    "career_url": "https://www.servicetitan.com/job-openings",
     "enabled": true,
     "workday_host": "servicetitan.wd1.myworkdayjobs.com",
     "tenant": "servicetitan",
-    "site": "ServiceTitan"
+    "site": "ServiceTitan",
+    "max_index_pages": 5,
+    "max_job_pages": 25,
+    "request_delay_seconds": 0.12
   },
   {
     "name": "JPMorgan Chase",
