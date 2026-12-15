@@ -3,6 +3,8 @@ name: Python Tests
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "data/jobs.json"
   pull_request:
     branches: [main]
 
