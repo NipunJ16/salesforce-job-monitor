@@ -1,6 +1,6 @@
 import unittest
 
-from job_monitor.main import crossed_notification_threshold
+from job_monitor.main import crossed_notification_threshold, should_send_no_match_status_email
 
 
 class NotificationThresholdTests(unittest.TestCase):
@@ -14,6 +14,18 @@ class NotificationThresholdTests(unittest.TestCase):
     def test_existing_matching_job_does_not_trigger_duplicate_notification(self):
         previous = {"match_score": 75}
         self.assertFalse(crossed_notification_threshold(80, previous, 45))
+
+    def test_no_match_status_email_is_sent_when_enabled(self):
+        self.assertTrue(should_send_no_match_status_email([], {"send_no_match_status_email": True}))
+
+    def test_no_match_status_email_is_not_sent_when_disabled(self):
+        self.assertFalse(should_send_no_match_status_email([], {"send_no_match_status_email": False}))
+
+    def test_status_email_is_not_sent_when_matches_exist(self):
+        self.assertFalse(should_send_no_match_status_email(
+            [{"title": "Salesforce Engineer"}],
+            {"send_no_match_status_email": True},
+        ))
 
     def test_job_still_below_threshold_does_not_trigger(self):
         previous = {"match_score": 20}
