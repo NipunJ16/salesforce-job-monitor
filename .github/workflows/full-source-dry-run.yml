@@ -1,0 +1,33 @@
+name: Full Career Source Dry Run
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "config/full-source-scan-trigger.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  full-source-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Scan all configured company sources (dry run only)
+        run: python -m job_monitor.main --dry-run
