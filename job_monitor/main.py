@@ -37,10 +37,15 @@ def crossed_notification_threshold(current_score, previous_job, threshold):
     return current_score >= threshold and previous_score < threshold
 
 
+def should_send_no_match_status_email(new_matches, settings):
+    return not new_matches and bool(settings.get("send_no_match_status_email", False))
+
+
 def run(dry_run=False):
     companies = [item for item in load_json("config/companies.json") if item.get("enabled", True)]
     filters = load_json("config/filters.json")
     priority_pages = load_json("config/priority_career_pages.json")
+    settings = load_json("config/settings.json")
     history = load_jobs()
     new_matches = []
     collectable = [company for company in companies if company.get("ats") != "link_only"]
@@ -132,7 +137,7 @@ def run(dry_run=False):
     print(json.dumps(stats, indent=2, ensure_ascii=False))
 
     if stats["sources_returned_data"] == 0:
-        raise SystemExit("No automated career source returned a parseable job feed. Review the per-company source errors above.")
+        print("WARNING: No automated source returned a parseable feed; status email will report source errors.")
 
     if dry_run:
         print("DRY-RUN MATCH PREVIEW:")
@@ -157,15 +162,18 @@ def run(dry_run=False):
         print("Dry run: no email sent and history not saved.")
         return stats
 
-    # Send first, then persist, so a failed email does not mark jobs as notified.
+    # Send before persisting so an SMTP failure does not mark matches as notified.
     if new_matches:
-        send_digest(new_matches, priority_pages)
+        send_digest(new_matches, priority_pages, run_stats=stats, status_only=False)
         print(
             f"Sent email digest with {len(new_matches)} new match(es) "
             f"and {len(priority_pages)} priority career links."
         )
+    elif should_send_no_match_status_email(new_matches, settings):
+        send_digest([], priority_pages, run_stats=stats, status_only=True)
+        print("Sent daily status email: no new matches.")
     else:
-        print("No new matching jobs. No email sent; job history will still be updated.")
+        print("No new matching jobs. No email sent.")
     save_jobs(history)
     return stats
 
