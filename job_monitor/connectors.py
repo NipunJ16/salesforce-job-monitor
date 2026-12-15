@@ -32,7 +32,7 @@ def _session():
             connect=1,
             read=1,
             backoff_factor=0.3,
-            status_forcelist=(429, 500, 502, 503, 504),
+            status_forcelist=(500, 502, 503, 504),
             allowed_methods=frozenset(["GET", "POST"]),
         )
         adapter = HTTPAdapter(max_retries=retry)
@@ -43,7 +43,7 @@ def _session():
 
 
 MAX_WORKDAY_JOBS = 500
-MAX_GENERIC_JOB_PAGES = 5
+MAX_GENERIC_JOB_PAGES = 20
 _ROBOTS_CACHE = {}
 
 
@@ -207,141 +207,33 @@ def workday(company):
     return jobs
 
 
-def _oracle_requisitions_from_payload(payload):
-    """Return job requisition rows across Oracle HCM response envelope variants."""
-    rows = []
-    for item in payload.get("items", []) if isinstance(payload, dict) else []:
-        if not isinstance(item, dict):
-            continue
-        nested = item.get("requisitionList") or item.get("items") or item.get("requisitions")
-        if isinstance(nested, list):
-            rows.extend(row for row in nested if isinstance(row, dict))
-        elif any(key in item for key in ("Title", "title", "Id", "RequisitionNumber")):
-            rows.append(item)
-    if not rows and isinstance(payload, dict):
-        for key in ("requisitionList", "requisitions", "jobs"):
-            value = payload.get(key)
-            if isinstance(value, list):
-                rows.extend(row for row in value if isinstance(row, dict))
-    return rows
-
-
-def _oracle_value(row, *keys):
-    for key in keys:
-        value = row.get(key)
-        if value not in (None, ""):
-            return value
-    return ""
-
-
-def oracle_hcm(company):
-    """Read public job requisitions exposed by an Oracle Candidate Experience site."""
-    host = company["oracle_host"]
-    site = company["oracle_site"]
-    base = f"https://{host}"
-    endpoint = f"{base}/hcmRestApi/resources/latest/recruitingCEJobRequisitions"
-    offset = 0
-    limit = 100
-    jobs_by_id = {}
-
-    while offset < 1200:
-        finder = f"findReqs;siteNumber={site},limit={limit},offset={offset},sortBy=POSTING_DATES_DESC"
-        params = {
-            "onlyData": "true",
-            "expand": "requisitionList.secondaryLocations",
-            "finder": finder,
-        }
-        response = _session().get(endpoint, params=params, timeout=TIMEOUT)
-        response.raise_for_status()
-        payload = response.json()
-        rows = _oracle_requisitions_from_payload(payload)
-        if not rows:
-            break
-
-        for row in rows:
-            req_id = _oracle_value(row, "Id", "id", "RequisitionId", "requisitionId")
-            title = _oracle_value(row, "Title", "title", "JobTitle", "jobTitle")
-            req_number = _oracle_value(row, "RequisitionNumber", "requisitionNumber")
-            location = _oracle_value(
-                row, "PrimaryLocation", "primaryLocation", "LocationName",
-                "locationName", "PrimaryLocationName"
-            )
-            description = _oracle_value(
-                row, "ExternalDescriptionStr", "externalDescriptionStr",
-                "JobDescription", "jobDescription", "Description", "description"
-            )
-            apply_url = _oracle_value(
-                row, "ExternalApplyURL", "externalApplyURL", "ExternalUrl",
-                "externalUrl", "ExternalURL"
-            )
-            if not apply_url:
-                apply_url = (
-                    f"{base}/hcmUI/CandidateExperience/en/sites/{site}/"
-                    f"job/{req_number or req_id}"
-                )
-            key = str(req_id or req_number or apply_url)
-            jobs_by_id[key] = normalize(
-                company["name"], title, location, urljoin(base, apply_url),
-                description,
-                _oracle_value(row, "PostedDate", "postedDate", "PostingDate", "postingDate"),
-            )
-
-        if len(rows) < limit:
-            break
-        offset += len(rows)
-        time.sleep(0.1)
-
-    # Some Oracle boards put descriptions only in the detail endpoint. Fetch details
-    # only for Salesforce/CRM or adjacent business-platform titles to limit requests.
-    for key, job in list(jobs_by_id.items()):
-        title = job.get("title", "")
-        if not re.search(
-            r"\b(salesforce|sfdc|crm|business systems|enterprise applications|business applications)\b",
-            title,
-            re.IGNORECASE,
-        ):
-            continue
-        if job.get("description"):
-            continue
-        detail_endpoint = f"{base}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails"
-        finder = f'ById;Id="{key}",siteNumber={site}'
-        try:
-            detail_response = _session().get(
-                detail_endpoint,
-                params={"onlyData": "true", "expand": "all", "finder": finder},
-                timeout=TIMEOUT,
-            )
-            detail_response.raise_for_status()
-            detail_payload = detail_response.json()
-            detail_rows = detail_payload.get("items", []) if isinstance(detail_payload, dict) else []
-            detail = detail_rows[0] if detail_rows and isinstance(detail_rows[0], dict) else {}
-            description = _oracle_value(
-                detail, "ExternalDescriptionStr", "externalDescriptionStr",
-                "JobDescription", "jobDescription", "Description", "description"
-            )
-            if description:
-                job["description"] = clean_html(description)
-        except (requests.RequestException, ValueError):
-            continue
-
-    return list(jobs_by_id.values())
-
-
 class _PageParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.links = []
+        self.pagination_links = []
         self.meta = {}
         self.json_ld = []
         self.title_parts = []
         self._in_title = False
         self._in_json = False
         self._json_chunks = []
+        self._active_link = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == "a" and attrs.get("href"):
-            self.links.append((attrs["href"], ""))
+            href = attrs["href"].strip()
+            self.links.append((href, ""))
+            self._active_link = len(self.links) - 1
+            rel = (attrs.get("rel") or "").lower().split()
+            aria_label = (attrs.get("aria-label") or "").lower()
+            if "next" in rel or "next" in aria_label:
+                self.pagination_links.append(href)
+        if tag == "link" and attrs.get("href"):
+            rel = (attrs.get("rel") or "").lower().split()
+            if "next" in rel:
+                self.pagination_links.append(attrs["href"].strip())
         if tag == "meta":
             key = attrs.get("property") or attrs.get("name") or attrs.get("itemprop")
             if key and attrs.get("content"):
@@ -355,6 +247,8 @@ class _PageParser(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self._in_title = False
+        if tag == "a":
+            self._active_link = None
         if tag == "script" and self._in_json:
             self._in_json = False
             value = "".join(self._json_chunks).strip()
@@ -366,9 +260,9 @@ class _PageParser(HTMLParser):
             self.title_parts.append(data)
         if self._in_json:
             self._json_chunks.append(data)
-        if self.links and self.links[-1][1] == "":
-            href, _ = self.links[-1]
-            self.links[-1] = (href, data.strip())
+        if self._active_link is not None:
+            href, label = self.links[self._active_link]
+            self.links[self._active_link] = (href, (label + " " + data).strip())
 
 
 def _walk_json(value):
@@ -453,17 +347,15 @@ def _robots_allowed(url):
     return rules.can_fetch(USER_AGENT, url)
 
 def _looks_like_job_url(url, text=""):
-    parts = urlsplit(url)
-    path = parts.path.lower()
+    path = urlsplit(url).path.lower()
     label = (text or "").strip()
     if not label or len(label) < 3 or len(label) > 160:
         label = ""
     patterns = (
-        r"/(jobs?|positions?|requisitions?|openings?|vacancies?)/[^/]{2,}",
+        r"/(jobs?|job-openings?|positions?|requisitions?|openings?|vacancies?)/[^/?#]{2,}",
         r"/(job|position|requisition|opening)[-_][a-z0-9-]{3,}",
         r"/jobdetail/",
-        r"/job-details/",
-        r"/job-detail/",
+        r"/job-details?/",
         r"/careers/job/",
     )
     return (
@@ -479,7 +371,7 @@ def _looks_like_job_index(url, text=""):
     path = urlsplit(url).path.lower()
     label = (text or "").lower()
     return (
-        bool(re.search(r"/(jobs?|job-search|job-listing|open-positions|vacancies)(/|$)", path))
+        bool(re.search(r"/(jobs?|job-openings?|job-search|job-listing|open-positions|vacancies)(/|$)", path))
         or any(term in label for term in (
             "view all jobs", "view jobs", "search jobs", "explore jobs",
             "open positions", "current openings", "see opportunities",
@@ -579,42 +471,53 @@ def career_site(company):
         company["name"], final_url, response.text
     )
 
-    # Some vendors' career home pages only link to a separate job search page.
-    # Follow a small number of explicit job-index links first.
-    index_urls = []
+    index_candidates = []
     for link_url, label in landing_links:
-        if _looks_like_job_index(link_url, label) and link_url != final_url:
-            index_urls.append(link_url)
-    index_urls = [
-        url for url in list(dict.fromkeys(index_urls))
-        if _robots_allowed(url)
-    ][:3]
+        absolute = urljoin(final_url, link_url)
+        if _looks_like_job_index(absolute, label) and absolute != final_url:
+            index_candidates.append(absolute)
+    for next_url in landing_parser.pagination_links:
+        index_candidates.append(urljoin(final_url, next_url))
 
+    max_index_pages = int(company.get("max_index_pages", 4))
+    index_queue = list(dict.fromkeys(index_candidates))[:max_index_pages]
+    visited_indexes = {final_url}
     candidate_details = []
-    for link_url, label in landing_links:
-        if _looks_like_job_url(link_url, label):
-            candidate_details.append((link_url, label))
 
-    for index_url in index_urls:
+    def add_detail_links(links, page_url):
+        for link_url, label in links:
+            absolute = urljoin(page_url, link_url)
+            if _looks_like_job_url(absolute, label):
+                candidate_details.append((absolute, label))
+
+    add_detail_links(landing_links, final_url)
+
+    while index_queue and len(visited_indexes) <= max_index_pages:
+        index_url = index_queue.pop(0)
+        if index_url in visited_indexes:
+            continue
+        visited_indexes.add(index_url)
+        if not _robots_allowed(index_url):
+            continue
         try:
             index_response = _session().get(index_url, timeout=TIMEOUT)
             if not index_response.ok:
                 continue
-            _, index_jobs, index_links = _parse_career_page(
+            index_parser, index_jobs, index_links = _parse_career_page(
                 company["name"], index_response.url, index_response.text
             )
             jobs.extend(index_jobs)
-            for link_url, label in index_links:
-                if _looks_like_job_url(link_url, label):
-                    candidate_details.append((link_url, label))
+            add_detail_links(index_links, index_response.url)
+            for next_url in index_parser.pagination_links:
+                absolute = urljoin(index_response.url, next_url)
+                if absolute not in visited_indexes and absolute not in index_queue:
+                    index_queue.append(absolute)
         except requests.RequestException:
             continue
 
     for sitemap_url in _collect_sitemap_urls(final_url, company["name"]):
         candidate_details.append((sitemap_url, ""))
 
-    # Stable de-duplication. Only pages explicitly linked from the career page,
-    # a career index linked from that page, or its public sitemap are followed.
     detail_links = []
     seen = set()
     for link_url, label in candidate_details:
@@ -668,6 +571,7 @@ def career_site(company):
                 ))
         except requests.RequestException:
             continue
+        time.sleep(float(company.get("request_delay_seconds", 0.08)))
 
     unique = {}
     for job in jobs:
@@ -684,7 +588,6 @@ CONNECTORS = {
     "ashby": ashby,
     "smartrecruiters": smartrecruiters,
     "workday": workday,
-    "oracle_hcm": oracle_hcm,
     "career_site": career_site,
 }
 
@@ -700,7 +603,6 @@ def collect_company(company):
         "ashby": ["board"],
         "smartrecruiters": ["company"],
         "workday": ["workday_host", "tenant", "site"],
-        "oracle_hcm": ["oracle_host", "oracle_site"],
         "career_site": ["career_url"],
     }[ats]
     missing = [key for key in required_keys if not company.get(key)]
@@ -708,7 +610,7 @@ def collect_company(company):
         return [], "Missing source configuration: " + ", ".join(missing)
     try:
         jobs = connector(company)
-        if ats in {"career_site", "oracle_hcm"} and not jobs:
+        if ats == "career_site" and not jobs:
             return [], "Career source returned no parseable job postings; the page may require a dedicated API/JavaScript adapter."
         return jobs, None
     except (requests.RequestException, ValueError, KeyError, TypeError, RuntimeError) as exc:
