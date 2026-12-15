@@ -262,7 +262,7 @@ class _PageParser(HTMLParser):
             self._json_chunks.append(data)
         if self._active_link is not None:
             href, label = self.links[self._active_link]
-            self.links[self._active_link] = (href, re.sub(r"\\s+", " ", (label + " " + data)).strip())
+            self.links[self._active_link] = (href, re.sub(r"\s+", " ", (label + " " + data)).strip())
 
 
 def _walk_json(value):
