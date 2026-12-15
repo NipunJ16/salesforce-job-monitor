@@ -4,7 +4,10 @@ from pathlib import Path
 
 from job_monitor.connectors import (
     CONNECTORS,
-    _oracle_requisitions_from_payload,
+    MAX_GENERIC_JOB_PAGES,
+    _PageParser,
+    _looks_like_job_index,
+    _looks_like_job_url,
     extract_job_postings_from_jsonld,
 )
 
@@ -63,32 +66,6 @@ class ConnectorTests(unittest.TestCase):
         self.assertIn("Remote", jobs[0]["location"])
         self.assertTrue(jobs[1]["url"].startswith("https://example.com/"))
 
-    def test_oracle_hcm_response_envelope_is_parsed(self):
-        payload = {
-            "items": [
-                {
-                    "TotalJobsCount": 2,
-                    "requisitionList": [
-                        {
-                            "Id": 1001,
-                            "Title": "Salesforce Developer",
-                            "RequisitionNumber": "REQ1001",
-                            "PrimaryLocation": "Bengaluru, India",
-                            "ExternalApplyURL": "https://careers.oracle.com/job/REQ1001"
-                        },
-                        {
-                            "Id": 1002,
-                            "Title": "Business Systems Analyst",
-                            "RequisitionNumber": "REQ1002"
-                        }
-                    ]
-                }
-            ]
-        }
-        rows = _oracle_requisitions_from_payload(payload)
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0]["Title"], "Salesforce Developer")
-
     def test_all_configured_source_types_have_collectors_or_are_link_only(self):
         companies = json.loads(Path("config/companies.json").read_text(encoding="utf-8"))
         source_types = {company["ats"] for company in companies if company.get("enabled", True)}
@@ -96,6 +73,43 @@ class ConnectorTests(unittest.TestCase):
         self.assertIn("link_only", source_types)
         self.assertNotIn("unknown", source_types)
         self.assertTrue((source_types - {"link_only"}).issubset(set(CONNECTORS)))
+        self.assertNotIn("oracle_hcm", source_types)
+
+    def test_job_openings_urls_are_recognized(self):
+        self.assertTrue(_looks_like_job_url(
+            "https://www.servicetitan.com/job-openings/salesforce-engineer-123",
+            "Salesforce Engineer",
+        ))
+        self.assertTrue(_looks_like_job_url(
+            "https://www.guidewire.com/about/careers/jobs/senior-crm-developer",
+            "Senior CRM Developer",
+        ))
+        self.assertTrue(_looks_like_job_index(
+            "https://www.servicetitan.com/job-openings",
+            "Job Openings",
+        ))
+
+    def test_page_parser_captures_anchor_label_and_next_link(self):
+        parser = _PageParser()
+        parser.feed(
+            '<a href="/job-openings/role-123" aria-label="Next page">'
+            '<strong>Salesforce</strong> Developer</a>'
+        )
+        self.assertEqual(parser.links[0], ("/job-openings/role-123", "Salesforce Developer"))
+        self.assertIn("/job-openings/role-123", parser.pagination_links)
+
+    def test_generic_crawler_limit_is_above_five(self):
+        self.assertGreaterEqual(MAX_GENERIC_JOB_PAGES, 15)
+
+    def test_oracle_guidewire_and_servicetitan_use_public_career_pages(self):
+        companies = json.loads(Path("config/companies.json").read_text(encoding="utf-8"))
+        by_name = {item["name"]: item for item in companies}
+        self.assertEqual(by_name["Oracle"]["ats"], "career_site")
+        self.assertIn("careers.oracle.com", by_name["Oracle"]["career_url"])
+        self.assertEqual(by_name["Guidewire"]["ats"], "career_site")
+        self.assertIn("guidewire.com/about/careers/jobs", by_name["Guidewire"]["career_url"])
+        self.assertEqual(by_name["ServiceTitan"]["ats"], "career_site")
+        self.assertIn("servicetitan.com/job-openings", by_name["ServiceTitan"]["career_url"])
 
     def test_priority_page_links_cover_required_link_only_companies(self):
         links = json.loads(Path("config/priority_career_pages.json").read_text(encoding="utf-8"))
@@ -116,9 +130,6 @@ class ConnectorTests(unittest.TestCase):
                 self.assertTrue(company.get("workday_host"), company["name"])
                 self.assertTrue(company.get("tenant"), company["name"])
                 self.assertTrue(company.get("site"), company["name"])
-            elif company["ats"] == "oracle_hcm":
-                self.assertTrue(company.get("oracle_host"), company["name"])
-                self.assertTrue(company.get("oracle_site"), company["name"])
             elif company["ats"] == "career_site":
                 self.assertTrue(company.get("career_url"), company["name"])
 
