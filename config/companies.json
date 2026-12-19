@@ -271,12 +271,9 @@
   },
   {
     "name": "Copado",
-    "ats": "career_site",
+    "ats": "link_only",
     "career_url": "https://ats.rippling.com/copado/jobs",
     "enabled": true,
-    "max_index_pages": 3,
-    "max_job_pages": 30,
-    "request_delay_seconds": 0.12,
-    "source_note": "Uses Copado's official Rippling-hosted public careers board through the generic career-page collector."
+    "source_note": "Included in every job digest with its official Rippling-hosted career link and recommended filters. Automated collection currently receives HTTP 403 from the public board."
   }
 ]
