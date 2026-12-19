@@ -70,7 +70,8 @@ class ConnectorTests(unittest.TestCase):
         companies = json.loads(Path("config/companies.json").read_text(encoding="utf-8"))
         source_types = {company["ats"] for company in companies if company.get("enabled", True)}
         self.assertEqual(len(companies), 42)
-        self.assertIn("Copado", {company["name"] for company in companies})
+        company_by_name = {company["name"]: company for company in companies}
+        self.assertEqual(company_by_name["Copado"]["ats"], "link_only")
         self.assertIn("link_only", source_types)
         self.assertNotIn("unknown", source_types)
         self.assertTrue((source_types - {"link_only"}).issubset(set(CONNECTORS)))
