@@ -4,10 +4,10 @@ A cloud-run Python job tracker for Salesforce / CRM engineering roles. It uses p
 
 ## Current implementation
 
-- 41 target companies in `config/companies.json`.
+- 42 target companies in `config/companies.json`.
 - Native Greenhouse and Lever connectors, plus a bounded generic public career-page collector.
 - Oracle, Guidewire and ServiceTitan use their official public career pages rather than an Oracle-internal REST endpoint or rate-limited Workday CXS endpoints.
-- Four link-only priority pages (Akamai, Workday, American Express and Microsoft) appear in every job-alert and no-match status email.
+- Five link-only priority pages (Akamai, Workday, American Express, Microsoft and Copado) appear in every job-alert and no-match status email.
 - Generic career-page collection follows up to 4 linked index/pagination pages and up to 20 detail pages by default (company-specific overrides are supported). It respects robots.txt and uses modest request delays.
 - Job alert emails group roles by company. A daily status email is sent when there are no new matches; it includes scan counts, source errors and priority links.
 - Rule-based relevance scoring; no paid AI service.
@@ -16,6 +16,8 @@ A cloud-run Python job tracker for Salesforce / CRM engineering roles. It uses p
 - Python unit tests run on pushes and pull requests. Changes to `data/jobs.json` alone do not trigger another test run.
 
 ## Source handling and limitations
+- **Copado:** its official Rippling-hosted careers board currently returns HTTP 403 to the GitHub Actions collector. Copado remains enabled as a link-only priority company, so its official job board and recommended filters are included in every email without producing a recurring source error.
+
 
 - **Oracle:** uses the public Oracle Careers search page with an India filter. Oracle's documentation marks the `recruitingCEJobRequisitions` Candidate Experience REST resource as internal-use only, so this monitor deliberately does not call it. The public careers search is a dynamic application; the generic collector may return partial data or need further adjustment if listings are not exposed in crawlable HTML.
 - **Guidewire:** uses its official [Search Jobs page](https://www.guidewire.com/about/careers/jobs) rather than the rate-limited Workday CXS endpoint. The page provides public listings and location-type filters, including Remote.
