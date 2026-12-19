@@ -268,5 +268,15 @@
     "career_url": "https://timesinternet.in/careers/job-list",
     "enabled": true,
     "max_job_pages": 12
+  },
+  {
+    "name": "Copado",
+    "ats": "career_site",
+    "career_url": "https://ats.rippling.com/copado/jobs",
+    "enabled": true,
+    "max_index_pages": 3,
+    "max_job_pages": 30,
+    "request_delay_seconds": 0.12,
+    "source_note": "Uses Copado's official Rippling-hosted public careers board through the generic career-page collector."
   }
 ]
