@@ -121,21 +121,28 @@ class ConnectorTests(unittest.TestCase):
             self.assertTrue(item.get("url"))
             self.assertTrue(item.get("filter_labels"))
 
-    def test_priority_links_prefill_keywords_using_each_portals_query_parameter(self):
+    def test_priority_links_prefill_only_verified_keyword_parameters(self):
         links = json.loads(Path("config/priority_career_pages.json").read_text(encoding="utf-8"))
         by_company = {item["company"]: item for item in links}
 
-        self.assertIn("keyword=Salesforce", by_company["Akamai"]["url"])
+        # Workday uses q= for its public job-board keyword search.
+        self.assertIn("q=Salesforce", by_company["Workday"]["url"])
+
+        # Oracle Candidate Experience, Microsoft and Rippling URLs are
+        # intentionally not given unverified query parameters.
+        self.assertNotIn("keyword=Salesforce", by_company["Akamai"]["url"])
         self.assertIn("selectedWorkplaceTypesFacet=ORA_REMOTE", by_company["Akamai"]["url"])
         self.assertIn("selectedLocationsFacet=300000000469285", by_company["Akamai"]["url"])
-        self.assertIn("q=Salesforce", by_company["Workday"]["url"])
-        self.assertIn("keyword=Salesforce", by_company["American Express"]["url"])
-        self.assertIn("keywords=Salesforce", by_company["Microsoft"]["url"])
-        self.assertIn("lc=India", by_company["Microsoft"]["url"])
+        self.assertNotIn("keyword=Salesforce", by_company["American Express"]["url"])
+        self.assertNotIn("keywords=Salesforce", by_company["Microsoft"]["url"])
         self.assertNotIn("Salesforce", by_company["Copado"]["url"])
 
-        for name in ("Akamai", "Workday", "American Express", "Microsoft"):
-            self.assertIn("Keyword prefilled: Salesforce", by_company[name]["filter_labels"])
+        self.assertIn("Keyword prefilled: Salesforce", by_company["Workday"]["filter_labels"])
+        for name in ("Akamai", "American Express", "Microsoft", "Copado"):
+            self.assertTrue(
+                any("enter Salesforce manually" in label for label in by_company[name]["filter_labels"]),
+                name,
+            )
 
     def test_native_sources_have_required_identifiers(self):
         companies = json.loads(Path("config/companies.json").read_text(encoding="utf-8"))
