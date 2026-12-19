@@ -1,2 +1,3 @@
 One-time trigger only: merging this file to main runs Daily Job Monitor once in live mode to send the configured email digest or no-match status email. No recurring runs are caused by this file.
 Live email test triggered after adding Copado to automated monitoring; one-time push trigger.
+Second one-time live email test after Copado test assertions were updated.
