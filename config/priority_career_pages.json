@@ -4,21 +4,22 @@
     "url": "https://ats.rippling.com/copado/jobs",
     "filter_labels": [
       "Location: India; prioritize Jaipur and Bengaluru",
-      "Search keywords: Salesforce, SFDC, Apex, LWC, CRM, DevOps (enter manually)",
+      "Keyword: enter Salesforce manually after opening",
+      "Repeat searches: SFDC, Apex, LWC, CRM, DevOps",
       "Experience: 3–6 years"
     ],
-    "instructions": "The official Rippling-hosted career page is included. A supported keyword query parameter could not be verified, so enter Salesforce in the page's search field and repeat with SFDC, Apex, LWC, CRM and DevOps."
+    "instructions": "The official Rippling-hosted careers page is included. A supported keyword query parameter could not be verified, so enter Salesforce in the page's search field and repeat with SFDC, Apex, LWC, CRM and DevOps."
   },
   {
     "company": "Akamai",
-    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE&keyword=Salesforce",
+    "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
     "filter_labels": [
       "India location: preselected",
       "Remote workplace: preselected",
-      "Keyword prefilled: Salesforce",
-      "Additional search terms: SFDC, CRM, Apex, LWC"
+      "Keyword: enter Salesforce manually after opening",
+      "Repeat searches: SFDC, CRM, Apex, LWC"
     ],
-    "instructions": "The official search opens with India and Remote selected and Salesforce in the keyword search. Replace the keyword with SFDC, CRM, Apex or LWC to run those searches separately."
+    "instructions": "India and Remote are preselected. The public career page does not have a verified keyword deep-link parameter. In the 'Job title, skill, keyword' field, enter Salesforce and run the search; repeat with SFDC, CRM, Apex and LWC."
   },
   {
     "company": "Workday",
@@ -28,27 +29,27 @@
       "Location: India (select in the careers search)",
       "Experience: 3–6 years (check each listing)"
     ],
-    "instructions": "The Salesforce keyword is prefilled using Workday's q parameter. Apply the India location filter in the search page; change the keyword to CRM, Apex or LWC for additional searches."
+    "instructions": "Salesforce is prefilled using Workday's q search parameter. Apply the India location filter on the careers page. Change q=Salesforce to q=CRM, q=Apex or q=LWC for separate searches."
   },
   {
     "company": "American Express",
-    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?intlink=us-amex-career-en-us-search&location=india&keyword=Salesforce",
+    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs?intlink=us-amex-career-en-us-search&location=india",
     "filter_labels": [
       "India location: preselected",
-      "Keyword prefilled: Salesforce",
-      "Additional search terms: CRM, Business Systems, Enterprise Applications"
+      "Keyword: enter Salesforce manually after opening",
+      "Repeat searches: CRM, Business Systems, Enterprise Applications"
     ],
-    "instructions": "The official search opens with India selected and Salesforce prefilled in the keyword field. Replace the keyword with CRM, Business Systems or Enterprise Applications to run those searches separately."
+    "instructions": "India is preselected. The public career page does not have a verified keyword deep-link parameter. Enter Salesforce in the Find Jobs field; repeat with CRM, Business Systems and Enterprise Applications."
   },
   {
     "company": "Microsoft",
-    "url": "https://careers.microsoft.com/v2/global/en/home.html?keywords=Salesforce&lc=India",
+    "url": "https://careers.microsoft.com/v2/global/en/locations/india.html",
     "filter_labels": [
-      "India location: preselected",
-      "Keyword prefilled: Salesforce",
-      "Additional search terms: CRM, Business Systems, Enterprise Applications, Apex, LWC",
+      "India location: preselected via India careers page",
+      "Keyword: enter Salesforce manually after opening",
+      "Repeat searches: CRM, Business Systems, Enterprise Applications, Apex, LWC",
       "Experience: 3–6 years (check each listing)"
     ],
-    "instructions": "The official Microsoft job search opens with India selected and Salesforce in the keyword field. Replace Salesforce with CRM, Business Systems, Enterprise Applications, Apex or LWC for additional searches."
+    "instructions": "This link opens Microsoft's India careers page. Search by Salesforce in its jobs search; repeat with CRM, Business Systems, Enterprise Applications, Apex and LWC. A keyword URL parameter is not verified for the current careers portal."
   }
 ]
