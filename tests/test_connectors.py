@@ -121,6 +121,22 @@ class ConnectorTests(unittest.TestCase):
             self.assertTrue(item.get("url"))
             self.assertTrue(item.get("filter_labels"))
 
+    def test_priority_links_prefill_keywords_using_each_portals_query_parameter(self):
+        links = json.loads(Path("config/priority_career_pages.json").read_text(encoding="utf-8"))
+        by_company = {item["company"]: item for item in links}
+
+        self.assertIn("keyword=Salesforce", by_company["Akamai"]["url"])
+        self.assertIn("selectedWorkplaceTypesFacet=ORA_REMOTE", by_company["Akamai"]["url"])
+        self.assertIn("selectedLocationsFacet=300000000469285", by_company["Akamai"]["url"])
+        self.assertIn("q=Salesforce", by_company["Workday"]["url"])
+        self.assertIn("keyword=Salesforce", by_company["American Express"]["url"])
+        self.assertIn("keywords=Salesforce", by_company["Microsoft"]["url"])
+        self.assertIn("lc=India", by_company["Microsoft"]["url"])
+        self.assertNotIn("Salesforce", by_company["Copado"]["url"])
+
+        for name in ("Akamai", "Workday", "American Express", "Microsoft"):
+            self.assertIn("Keyword prefilled: Salesforce", by_company[name]["filter_labels"])
+
     def test_native_sources_have_required_identifiers(self):
         companies = json.loads(Path("config/companies.json").read_text(encoding="utf-8"))
         for company in companies:
