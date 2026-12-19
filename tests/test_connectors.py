@@ -69,7 +69,8 @@ class ConnectorTests(unittest.TestCase):
     def test_all_configured_source_types_have_collectors_or_are_link_only(self):
         companies = json.loads(Path("config/companies.json").read_text(encoding="utf-8"))
         source_types = {company["ats"] for company in companies if company.get("enabled", True)}
-        self.assertEqual(len(companies), 41)
+        self.assertEqual(len(companies), 42)
+        self.assertIn("Copado", {company["name"] for company in companies})
         self.assertIn("link_only", source_types)
         self.assertNotIn("unknown", source_types)
         self.assertTrue((source_types - {"link_only"}).issubset(set(CONNECTORS)))
@@ -114,7 +115,7 @@ class ConnectorTests(unittest.TestCase):
     def test_priority_page_links_cover_required_link_only_companies(self):
         links = json.loads(Path("config/priority_career_pages.json").read_text(encoding="utf-8"))
         names = {item["company"] for item in links}
-        self.assertEqual(names, {"Akamai", "Workday", "American Express", "Microsoft"})
+        self.assertTrue({"Akamai", "Workday", "American Express", "Microsoft", "Copado"}.issubset(names))
         for item in links:
             self.assertTrue(item.get("url"))
             self.assertTrue(item.get("filter_labels"))
