@@ -1,5 +1,15 @@
 [
   {
+    "company": "Copado",
+    "url": "https://ats.rippling.com/copado/jobs",
+    "filter_labels": [
+      "Location: India; prioritize Jaipur and Bengaluru",
+      "Search keywords: Salesforce, SFDC, Apex, LWC, CRM, DevOps",
+      "Experience: 3–6 years"
+    ],
+    "instructions": "Copado's official careers board is hosted on Rippling. Check Salesforce engineering, Salesforce administration, DevOps and enterprise applications roles; verify required experience and work mode on each posting."
+  },
+  {
     "company": "Akamai",
     "url": "https://fa-extu-saasfaprod1.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs?lastSelectedFacet=LOCATIONS&selectedLocationsFacet=300000000469285&selectedWorkplaceTypesFacet=ORA_REMOTE",
     "filter_labels": [
